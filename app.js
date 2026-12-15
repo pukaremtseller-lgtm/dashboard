@@ -18,7 +18,7 @@ let page = 0,
   tab = 0,
   game = "All games",
   ranges = [30, 30, 30],
-  users = ["Nova", "Ryzen"],
+  users = ["NRB", "Ryzen"],
   split = false,
   extra = "None",
   token = "",
@@ -506,7 +506,7 @@ function endSession(i) {
   );
 }
 function notify() {
-  modal(`<h2>Developer updates</h2><div class="source">Nova team · Demo announcements</div>
+  modal(`<h2>Developer updates</h2><div class="source">NRB team · Demo announcements</div>
  <section class="update"><span class="tile">${icon("TrendingUp")}</span><div><h4>New interactive charts</h4><p>Choose a time range for each chart. Tap a point to see its date and value.</p></div></section>
  <section class="update"><span class="tile">${icon("Moon")}</span><div><h4>Dark theme updated</h4><p>Try the new graphite palette. Use the sun or moon in the header to switch themes.</p></div></section>`);
   dialog.classList.add("updates");
@@ -586,7 +586,7 @@ function render() {
   const sidebar = $("aside");
   if (!sidebar.childElementCount)
     sidebar.innerHTML =
-      `<div class="brand"><svg viewBox="0 0 44 44"><path fill="#64b997" d="M22 0Q24 19 44 22Q24 25 22 44Q19 25 0 22Q19 19 22 0"/><path fill="white" d="M34 0Q35 8 42 9Q35 10 34 18Q33 10 26 9Q33 8 34 0"/></svg><span>Nova</span></div>` +
+      `<div class="brand"><img src="assets/nrb.svg" alt="NRB"><span>Dashboard</span></div>` +
       pages
         .map(
           (p, i) =>

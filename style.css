@@ -342,6 +342,8 @@ header button[aria-label="Profile"] {
   margin: 10px auto;
 }
 main {
+  min-height: calc(100dvh - 82px);
+  align-content: start;
   margin-left: var(--rail);
   padding: 104px 3.5% 40px;
   display: grid;
@@ -1532,7 +1534,7 @@ body.light {
   color: var(--muted);
   font-size: 13px;
 }
-body:has(.edit-bar:not([hidden])) main {
+body:has(.edit-bar:not([hidden])) footer {
   padding-bottom: 115px;
 }
 body:has(.edit-bar:not([hidden])) output {
@@ -1548,7 +1550,7 @@ main input {
     text-align: center;
     white-space: normal;
   }
-  body:has(.edit-bar:not([hidden])) main {
+  body:has(.edit-bar:not([hidden])) footer {
     padding-bottom: 150px;
   }
   body:has(.edit-bar:not([hidden])) output {
@@ -1786,11 +1788,28 @@ header .menu {
   }
 }
 @media (prefers-reduced-motion: no-preference) {
-  #account-panel:popover-open {
-    animation: account-enter 0.21s ease-out;
+  #account-panel {
+    opacity: 0;
+    transform: translateY(-7px) scale(0.97);
+    filter: blur(4px);
+    pointer-events: none;
+    transition:
+      opacity 0.16s ease-in,
+      transform 0.16s ease-in,
+      filter 0.16s ease-in,
+      display 0.16s allow-discrete,
+      overlay 0.16s allow-discrete;
   }
-  @keyframes account-enter {
-    from {
+  #account-panel:popover-open {
+    opacity: 1;
+    transform: none;
+    filter: none;
+    pointer-events: auto;
+    transition-duration: 0.21s;
+    transition-timing-function: ease-out;
+  }
+  @starting-style {
+    #account-panel:popover-open {
       opacity: 0;
       transform: translateY(-7px) scale(0.97);
       filter: blur(4px);
@@ -1803,4 +1822,57 @@ header button[aria-label="Profile"]:hover {
 }
 header button[aria-label="Profile"]:hover .avatar {
   box-shadow: 0 0 0 2px var(--violet);
+}
+
+footer,
+footer nav,
+footer a {
+  display: flex;
+  align-items: center;
+}
+footer {
+  justify-content: space-between;
+  margin: 0 3.5% 0 calc(var(--rail) + 3.5%);
+  border-top: 1px solid var(--border);
+  padding: 16px 0 21px;
+}
+footer > img {
+  opacity: 0.72;
+}
+body:not(.light) footer > img {
+  filter: invert(1);
+}
+footer nav {
+  gap: 12px;
+}
+footer a {
+  color: var(--muted);
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 8px;
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: color 0.2s;
+}
+footer a:is(:hover, :focus-visible) {
+  color: var(--text);
+}
+footer a img {
+  transition: transform 0.2s;
+}
+@media (prefers-reduced-motion: no-preference) {
+  footer a:hover img {
+    transform: translateY(-2px);
+  }
+}
+@media (max-width: 540px) {
+  footer nav {
+    gap: 6px;
+  }
+  footer a {
+    padding: 0 4px;
+    gap: 6px;
+    font-size: 12px;
+  }
 }

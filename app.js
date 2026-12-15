@@ -1077,6 +1077,19 @@ function toggleTheme() {
   else update();
 }
 
+main.insertAdjacentHTML("afterend", `
+  <footer>
+    <img src="assets/nrb-light.svg" alt="NRB" width="56" height="27">
+    <nav aria-label="Social links">
+      <a href="https://telegram.org/" target="_blank" rel="noopener noreferrer">
+        <img src="assets/telegram.svg" alt="" width="20" height="20">Telegram
+      </a>
+      <a href="https://discord.com/" target="_blank" rel="noopener noreferrer">
+        <img src="assets/discord.svg" alt="" width="20" height="20">Discord
+      </a>
+    </nav>
+  </footer>`);
+
 const accountPanel = document.createElement("section");
 accountPanel.id = "account-panel";
 accountPanel.popover = "auto";

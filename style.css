@@ -492,6 +492,14 @@ h3 .icon {
   gap: 9px;
   font-weight: 500;
 }
+.game-icon {
+  border-radius: 5px;
+  flex: none;
+}
+.select .game-icon {
+  width: 18px;
+  height: 18px;
+}
 .select .icon {
   width: 16px;
   height: 16px;

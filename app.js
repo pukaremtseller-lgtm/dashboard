@@ -221,8 +221,10 @@ function period(i, prev = false) {
   to.setDate(to.getDate() + n);
   return { n, from, list: hits.filter((h) => h.time >= from && h.time < to) };
 }
+const mm2Icon = '<img class="game-icon" src="assets/mm2.png" alt="" width="23" height="23">';
 function select(items, value, action, i = "") {
-  return `<label class="select">${i ? icon(i) : ""}${items[value]}${icon("ChevronDown")}<select aria-label="${i || "Chart period"}" onchange="${action}">${items.map((s, k) => `<option ${k == value ? "selected" : ""}>${s}</option>`).join("")}</select></label>`;
+  const leading = items[value] === "Murder Mystery 2" ? mm2Icon : i ? icon(i) : "";
+  return `<label class="select">${leading}${items[value]}${icon("ChevronDown")}<select aria-label="${i || "Chart period"}" onchange="${action}">${items.map((s, k) => `<option ${k == value ? "selected" : ""}>${s}</option>`).join("")}</select></label>`;
 }
 function range(i) {
   let r = ranges[i],
@@ -588,7 +590,7 @@ function home(global) {
 ${global ? leader() : `<div class="pair">${chart(1)}${chart(2)}</div><article><div class="between"><h3>${icon("History")}Recent hits</h3><button onclick="go(4)">View all ${icon("ArrowRight")}</button></div><div id="recent">${table(period(0).list.slice(0, 5))}</div></article>`}`;
 }
 function table(list) {
-  return `<div class="scroll"><table><thead><tr><th>Username</th><th>Game</th><th>Hit ID</th>${page === 4 ? "<th>User ID</th><th>HWID</th>" : ""}<th>Time</th><th>Value</th></tr></thead><tbody>${list.map((h) => `<tr><td><div class="row">${avatar(h.j)}${profile.stream ? "Hidden" : h.name}</div></td><td><div class="row"><img src="assets/mm2.svg" width="23">Murder Mystery 2</div></td><td>#${h.id}</td>${page === 4 ? "<td>" + h.uid + "</td><td>" + h.hw + "</td>" : ""}<td>${short(new Date(h.time))}, ${new Date(h.time).toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit" })}</td><td>${money(h.price)}</td></tr>`).join("")}</tbody></table></div>${list.length ? "" : "No hits found"}`;
+  return `<div class="scroll"><table><thead><tr><th>Username</th><th>Game</th><th>Hit ID</th>${page === 4 ? "<th>User ID</th><th>HWID</th>" : ""}<th>Time</th><th>Value</th></tr></thead><tbody>${list.map((h) => `<tr><td><div class="row">${avatar(h.j)}${profile.stream ? "Hidden" : h.name}</div></td><td><div class="row">${mm2Icon}Murder Mystery 2</div></td><td>#${h.id}</td>${page === 4 ? "<td>" + h.uid + "</td><td>" + h.hw + "</td>" : ""}<td>${short(new Date(h.time))}, ${new Date(h.time).toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit" })}</td><td>${money(h.price)}</td></tr>`).join("")}</tbody></table></div>${list.length ? "" : "No hits found"}`;
 }
 function leader() {
   return (

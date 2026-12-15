@@ -650,22 +650,20 @@ function render() {
   const logo = profile.light ? "assets/nrb-light.svg" : "assets/nrb.svg";
   if (!sidebar.childElementCount)
     sidebar.innerHTML =
-      `<div class="brand"><img alt="NRB"><span>Dashboard</span></div>` +
+      `<div class="brand"><img src="assets/nrb-light.svg" alt="NRB"><span>Dashboard</span></div>` +
       pages
         .map(
           (p, i) =>
             `<button onclick="go(${i})" title="${p}">${icon(icons[i])}<span>${p}</span></button>`,
         )
         .join("");
-  for (const [element, attr] of [
-    [$(".brand img"), "src"],
-    [$('link[rel="icon"]'), "href"],
-  ]) {
-    if (element.getAttribute(attr) !== logo) element.setAttribute(attr, logo);
-  }
-  sidebar
-    .querySelectorAll("button")
-    .forEach((item, i) => item.classList.toggle("active", i === page));
+  const favicon = $('link[rel="icon"]');
+  if (favicon.getAttribute("href") !== logo) favicon.setAttribute("href", logo);
+  sidebar.querySelectorAll("button").forEach((item, i) => {
+    item.classList.toggle("active", i === page);
+    if (i === page) item.setAttribute("aria-current", "page");
+    else item.removeAttribute("aria-current");
+  });
   $("header").innerHTML =
     `<div class="row">${button("Menu", "toggleMenu()", "", "menu")}${pages[page]}<span class="live">Live</span></div><div class="row">${button(profile.light ? "Moon" : "Sun", "toggleTheme()")}<button class="bell ${localStorage.getItem("nova.lastUpdate") === latestUpdate ? "" : "unread"}" aria-label="Developer updates" title="Developer updates" aria-haspopup="dialog" onclick="notify()">${icon("Bell")}</button><button onclick="go(5)" aria-label="Profile">${avatar(0)}<span>${profile.stream ? "Streamer" : profile.Nickname}</span>${icon("ChevronDown")}</button></div>`;
   main.innerHTML =

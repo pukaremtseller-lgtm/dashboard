@@ -149,25 +149,13 @@ aside .icon {
 aside button:last-child {
   margin-top: auto;
 }
-.expand {
-  margin: 5px 0 16px;
-}
-.expand:after {
-  content: "";
-  position: absolute;
-  bottom: -13px;
-  width: 32px;
-  height: 1px;
-  background: var(--border);
-}
 .active {
   background: #54ac8923;
   color: var(--mint);
   border-color: #54ac8944;
   box-shadow: inset 0 0 18px #54ac8912;
 }
-.brand span,
-.mobile {
+.brand span {
   display: none;
 }
 .wide aside {
@@ -720,21 +708,6 @@ dialog::backdrop {
   display: flex;
   justify-content: end;
 }
-output:not(:empty) {
-  position: fixed;
-  bottom: max(20px, env(safe-area-inset-bottom));
-  left: 50%;
-  width: max-content;
-  max-width: 90vw;
-  pointer-events: none;
-  animation: fade 0.22s;
-  transform: translateX(-50%);
-  background: var(--text);
-  color: var(--bg);
-  padding: 14px;
-  border-radius: 12px;
-  z-index: 9;
-}
 .progress {
   position: fixed;
   top: 0;
@@ -788,9 +761,6 @@ article > label,
   }
   .wide aside {
     visibility: visible;
-  }
-  .mobile {
-    display: flex;
   }
   header {
     height: 62px;
@@ -915,9 +885,6 @@ article > label,
   .wide aside button,
   .wide .brand span {
     animation: slide 0.32s ease-out;
-  }
-  .wide .expand svg {
-    transform: rotateY(180deg);
   }
   .icon,
   .avatar,
@@ -1063,4 +1030,122 @@ dialog form button {
 }
 body:has(dialog[open]) {
   overflow: hidden;
+}
+dialog.updates {
+  inset: 82px 3.5% auto auto;
+  margin: 0;
+  width: min(390px, 93vw);
+  max-height: calc(100dvh - 100px);
+  padding: 22px;
+}
+.updates::backdrop {
+  background: #0003;
+  backdrop-filter: blur(3px);
+}
+.updates h2 {
+  margin-bottom: 6px;
+  font-size: 19px;
+}
+.source {
+  font-size: 12px;
+  color: var(--muted);
+  margin-bottom: 16px;
+}
+.update {
+  display: flex;
+  gap: 14px;
+  padding-top: 18px;
+  border-top: 1px solid var(--border);
+}
+.update .tile,
+.notice .tile {
+  flex: none;
+}
+.update h4 {
+  margin: 0;
+  font-size: 14px;
+}
+.update p {
+  font-size: 13px;
+  margin: 6px 0 16px;
+}
+.update:last-child p {
+  margin-bottom: 0;
+}
+output {
+  position: fixed;
+  bottom: max(22px, env(safe-area-inset-bottom));
+  right: 24px;
+  width: min(355px, 92vw);
+  z-index: 9;
+}
+.notice {
+  --tone: var(--green);
+  --accent: var(--tone);
+  position: relative;
+  overflow: hidden;
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 13px;
+  padding: 16px;
+  background:
+    linear-gradient(
+      110deg,
+      color-mix(in srgb, var(--tone) 10%, transparent),
+      transparent 65%
+    ),
+    var(--bar);
+  backdrop-filter: blur(20px);
+  border: 1px solid color-mix(in srgb, var(--tone) 24%, var(--border));
+  border-radius: 17px;
+  box-shadow: 0 12px 40px #0003;
+  animation: notice-in 0.3s ease-out;
+}
+.notice.warning {
+  --tone: #e3a23d;
+}
+.notice b {
+  color: var(--text);
+  font-size: 14px;
+}
+.message {
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.45;
+}
+.notice button {
+  padding: 6px;
+  min-height: 32px;
+  background: transparent;
+  color: var(--muted);
+  border: 0;
+}
+.notice i {
+  position: absolute;
+  inset: auto 0 0;
+  height: 2px;
+  background: var(--tone);
+  transform-origin: left;
+}
+@keyframes notice-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+    filter: blur(4px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .notice i {
+    visibility: hidden;
+  }
+}
+@media (max-width: 740px) {
+  output {
+    right: 4vw;
+  }
+  dialog.updates {
+    top: 70px;
+  }
 }

@@ -25,7 +25,7 @@ let page = 0,
   scriptId = demoScriptId(),
   sort = 0,
   query = "",
-  unread = true;
+  latestUpdate = "interactive-charts";
 let profile = JSON.parse(localStorage.nova || '{"Nickname":"nullstrix"}');
 if (!/^\w{1,20}$/.test(profile.Nickname)) profile.Nickname = "nullstrix";
 function save() {
@@ -35,20 +35,40 @@ function save() {
 function avatar(j) {
   return `<span class="avatar" style="--h:${[219, 292, 32, 158, 345, 190][j % 6]}"><i></i></span>`;
 }
+function toggleMenu() {
+  $("output").replaceChildren();
+  document.body.classList.toggle("wide");
+}
 function go(i) {
+  $("output").replaceChildren();
   page = i;
   dialog.close();
   document.body.classList.remove("wide");
   render();
   scrollTo(0, 0);
 }
-let timeout;
-function toast(t) {
-  $("output").textContent = t;
-  clearTimeout(timeout);
-  timeout = setTimeout(() => ($("output").textContent = ""), 2400);
+function toast(message, warning = false) {
+  const host = $("output");
+  const card = document.createElement("div");
+  card.className = warning ? "notice warning" : "notice";
+  card.innerHTML = `<span class="tile">${warning ? icon("Bell") : '<svg class="icon" viewBox="0 0 24 24"><path d="m5 12 5 5L20 7"/></svg>'}</span><div><b>${warning ? "Attention" : "Success"}</b><div class="message"></div></div><button aria-label="Dismiss">${icon("X")}</button><i></i>`;
+  card.querySelector(".message").textContent = message;
+  host.replaceChildren(card);
+  const dismiss = () => card.remove();
+  card.querySelector("button").onclick = dismiss;
+  const bar = card.querySelector("i");
+  const timer = bar.animate(
+    [{ transform: "scaleX(1)" }, { transform: "scaleX(0)" }],
+    { duration: 4500, fill: "forwards" },
+  );
+  timer.onfinish = dismiss;
+  card.onmouseenter = () => timer.pause();
+  card.onmouseleave = () => timer.play();
+  card.onfocusin = () => timer.pause();
+  card.onfocusout = () => timer.play();
 }
 function modal(s) {
+  dialog.classList.remove("updates");
   dialog.innerHTML = button("X", "dialog.close()", "", "close") + s;
   dialog.setAttribute("aria-label", dialog.querySelector("h2").textContent);
   if (!dialog.open) dialog.showModal();
@@ -70,7 +90,7 @@ document.addEventListener(
   (e) => {
     if (
       document.body.classList.contains("wide") &&
-      !e.target.closest("aside,.mobile")
+      !e.target.closest("aside,.menu")
     ) {
       document.body.classList.remove("wide");
       e.preventDefault();
@@ -417,7 +437,7 @@ async function copyDemo(el) {
     );
     toast("Demo copied");
   } catch {
-    toast("Reveal and select text to copy");
+    toast("Reveal and select text to copy", true);
   }
 }
 function join() {
@@ -443,6 +463,7 @@ function addUser() {
   )
     return toast(
       "Use a unique username, up to 20 letters, digits or underscores",
+      true,
     );
   users.push(n);
   render();
@@ -467,7 +488,7 @@ ${code(tab ? "Visual script" : "Script", '-- loadstring("MM2 • Preview only")'
   );
 }
 function settings() {
-  return `<article><h3>Profile</h3><div class="row"><input aria-label="Nickname" id="nick" value="${profile.Nickname}" maxlength="20"><button onclick="if(/^\\w{1,20}$/.test(nick.value)){profile.Nickname=nick.value;save();toast('Saved')}else toast('Use letters, numbers or underscores')">Save</button></div>${["Discord", "Telegram"].map((s) => `<div class="between item">${s}<button onclick="profile.${s}=!profile.${s};save()">${profile[s] ? "Unlink" : "Link"}</button></div>`).join("")}${toggle("Streamer mode", "profile.stream", profile.stream)}${toggle("Hide in leaderboard", "profile.hide", profile.hide)}</article>
+  return `<article><h3>Profile</h3><div class="row"><input aria-label="Nickname" id="nick" value="${profile.Nickname}" maxlength="20"><button onclick="if(/^\\w{1,20}$/.test(nick.value)){profile.Nickname=nick.value;save();toast('Profile saved')}else toast('Use letters, numbers or underscores',true)">Save</button></div>${["Discord", "Telegram"].map((s) => `<div class="between item">${s}<button onclick="profile.${s}=!profile.${s};save()">${profile[s] ? "Unlink" : "Link"}</button></div>`).join("")}${toggle("Streamer mode", "profile.stream", profile.stream)}${toggle("Hide in leaderboard", "profile.hide", profile.hide)}</article>
 <article><h3>Access</h3><div class="between item">Access token<button onclick="regenerate('token')">${token ? "Regenerate" : "Create"}</button></div><div class="between item">AutoJoiner script<button onclick="regenerate('script')">Regenerate</button></div></article>${token ? code("Demo token", token) : ""}<article class="actions">${["Log out", "Log out of all devices", "Delete account"].map((s, i) => `<button onclick="endSession(${i})">${s}</button>`).join("")}</article>`;
 }
 function endSession(i) {
@@ -485,15 +506,12 @@ function endSession(i) {
   );
 }
 function notify() {
-  unread = false;
+  modal(`<h2>Developer updates</h2><div class="source">Nova team · Demo announcements</div>
+ <section class="update"><span class="tile">${icon("TrendingUp")}</span><div><h4>New interactive charts</h4><p>Choose a time range for each chart. Tap a point to see its date and value.</p></div></section>
+ <section class="update"><span class="tile">${icon("Moon")}</span><div><h4>Dark theme updated</h4><p>Try the new graphite palette. Use the sun or moon in the header to switch themes.</p></div></section>`);
+  dialog.classList.add("updates");
+  localStorage.setItem("nova.lastUpdate", latestUpdate);
   $(".bell").classList.remove("unread");
-  modal(
-    "<h2>Latest hits</h2>" +
-      hits
-        .slice(0, 4)
-        .map((h) => "<p>#" + h.id + " · " + money(h.price) + "</p>")
-        .join(""),
-  );
 }
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 let lastScreen = "";
@@ -567,19 +585,13 @@ function render() {
   document.body.classList.toggle("light", !!profile.light);
   $("aside").innerHTML =
     `<div class="brand"><svg viewBox="0 0 44 44"><path fill="#64b997" d="M22 0Q24 19 44 22Q24 25 22 44Q19 25 0 22Q19 19 22 0"/><path fill="white" d="M34 0Q35 8 42 9Q35 10 34 18Q33 10 26 9Q33 8 34 0"/></svg><span>Nova</span></div>` +
-    button(
-      "PanelLeft",
-      "document.body.classList.toggle('wide')",
-      "Toggle sidebar",
-      "expand",
-    ) +
     pages
       .map((p, i) =>
         button(icons[i], "go(" + i + ")", p, i === page ? "active" : ""),
       )
       .join("");
   $("header").innerHTML =
-    `<div class="row">${button("Menu", "document.body.classList.toggle('wide')", "", "mobile")}${pages[page]}<span class="live">Live</span></div><div class="row">${button(profile.light ? "Moon" : "Sun", "toggleTheme()")}${button("Bell", "notify()", "", unread ? "bell unread" : "bell")}<button onclick="go(5)" aria-label="Profile">${avatar(0)}<span>${profile.stream ? "Streamer" : profile.Nickname}</span>${icon("ChevronDown")}</button></div>`;
+    `<div class="row">${button("Menu", "toggleMenu()", "", "menu")}${pages[page]}<span class="live">Live</span></div><div class="row">${button(profile.light ? "Moon" : "Sun", "toggleTheme()")}<button class="bell ${localStorage.getItem("nova.lastUpdate") === latestUpdate ? "" : "unread"}" aria-label="Developer updates" title="Developer updates" aria-haspopup="dialog" onclick="notify()">${icon("Bell")}</button><button onclick="go(5)" aria-label="Profile">${avatar(0)}<span>${profile.stream ? "Streamer" : profile.Nickname}</span>${icon("ChevronDown")}</button></div>`;
   main.innerHTML =
     '<div class="progress"></div>' +
     (page < 2
@@ -645,8 +657,7 @@ reducedMotion.addEventListener("change", () => {
 render();
 setInterval(() => {
   addHit(Date.now());
-  unread = true;
-  $(".bell").classList.add("unread");
+
   if (page < 2) {
     $("#metrics").innerHTML = stats(page === 1);
     if (page === 1) main.lastElementChild.outerHTML = leader();

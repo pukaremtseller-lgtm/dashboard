@@ -1517,10 +1517,6 @@ body.light {
   color: var(--muted);
   font-size: 13px;
 }
-.edit-bar button:last-child {
-  color: var(--bg);
-  background: var(--text);
-}
 body:has(.edit-bar:not([hidden])) main {
   padding-bottom: 115px;
 }
@@ -1555,8 +1551,30 @@ main input {
   }
 }
 
-dialog [data-discard] {
-  color: var(--rose);
+/* Shared actions for pending edits and the navigation prompt. */
+:is(.edit-bar, dialog .right:has([data-discard])) button {
+  --action: var(--sky);
+  color: var(--action);
+  background: color-mix(in srgb, var(--action) 10%, var(--card));
+  border-color: color-mix(in srgb, var(--action) 36%, var(--card));
+  font-weight: 650;
+}
+dialog .right button[data-discard] {
+  --action: #ff858b;
+}
+.light dialog .right button[data-discard] {
+  --action: #b31c33;
+}
+.edit-bar:not([hidden]) button:last-child,
+dialog .right:has([data-discard]) button.confirm {
+  --action: var(--lime);
+  background: var(--action);
+  border-color: var(--action);
+  color: var(--card);
+}
+:is(.edit-bar, dialog .right:has([data-discard])) button:is(:hover, :focus-visible) {
+  border-color: var(--action);
+  box-shadow: 0 3px 14px color-mix(in srgb, var(--action) 22%, transparent);
 }
 @media (max-width: 380px) {
   dialog .right:has([data-discard]) {

@@ -846,7 +846,9 @@ code {
       0 0/37px 43px,
     radial-gradient(circle at 43% 16%, var(--highlight) 1px, transparent 2px) 0
       0/97px 61px;
-  animation: twinkle 4.7s ease-in-out infinite;
+  animation:
+    twinkle 4.7s ease-in-out infinite,
+    drift 9s linear infinite;
 }
 .secret:not(.open)::after {
   background-position:
@@ -857,8 +859,26 @@ code {
     41px 39px,
     83px 47px,
     131px 73px;
-  animation-duration: 6.1s;
-  animation-delay: -3s;
+  animation:
+    twinkle 6.1s ease-in-out -3s infinite,
+    float-up 12s linear -5s infinite;
+}
+/* Move each particle layer by whole tile widths and heights for a seamless loop. */
+@keyframes drift {
+  to {
+    background-position:
+      71px -53px,
+      -37px -86px,
+      97px 61px;
+  }
+}
+@keyframes float-up {
+  to {
+    background-position:
+      -59px -24px,
+      100px -87px,
+      -122px -49px;
+  }
 }
 @keyframes twinkle {
   0%,

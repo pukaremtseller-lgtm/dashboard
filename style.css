@@ -1,26 +1,35 @@
 @font-face {
-  font-family: Inter;
-  src: url(assets/inter.woff2);
+  font-family: Montserrat;
+  src: url(assets/montserrat.woff2);
+  font-weight: 100 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: Montserrat;
+  src: url(assets/montserrat-italic.woff2);
+  font-weight: 100 900;
+  font-style: italic;
+  font-display: swap;
 }
 * {
   box-sizing: border-box;
 }
 body {
   margin: 0;
-  --bg: #070908;
-  --card: #121514;
-  --bar: #0d100fef;
-  --border: #2b302e;
-  --text: #f5f6f5;
-  --muted: #9ca7a4;
-  --mint: #75c7a6;
-  --green: #47deae;
-  --accent: var(--mint);
+  --bg: #080808;
+  --card: #141414;
+  --bar: #0e0e0eef;
+  --border: #303030;
+  --text: #f5f5f5;
+  --muted: #a6a6a6;
+  --highlight: #ffffff;
+  --positive: #cccccc;
+  --accent: var(--highlight);
   --rail: 82px;
   background: var(--bg);
   color: var(--text);
   font:
-    500 14px Inter,
+    500 14px Montserrat,
     sans-serif;
   color-scheme: dark;
 }
@@ -31,8 +40,8 @@ body.light {
   --text: #151c32;
   --muted: #556179;
   --border: #dae2ee;
-  --mint: #247455;
-  --green: #08805c;
+  --highlight: #222222;
+  --positive: #444444;
   color-scheme: light;
 }
 button,
@@ -80,8 +89,8 @@ button,
 }
 button:hover,
 .select:hover {
-  border-color: var(--mint);
-  color: var(--mint);
+  border-color: var(--highlight);
+  color: var(--highlight);
   transform: translateY(-1px);
 }
 button:active {
@@ -132,7 +141,8 @@ aside {
   width: 100%;
   padding-left: 11.5px;
   height: 76px;
-  font-weight: 760;
+  font-weight: 850;
+  font-style: italic;
   font-size: 18px;
 }
 .brand img {
@@ -167,10 +177,10 @@ aside button:last-child {
   margin-top: auto;
 }
 .active {
-  background: #54ac8923;
-  color: var(--mint);
-  border-color: #54ac8944;
-  box-shadow: inset 0 0 18px #54ac8912;
+  background: #99999923;
+  color: var(--highlight);
+  border-color: #99999944;
+  box-shadow: inset 0 0 18px #99999912;
 }
 aside span {
   opacity: 0;
@@ -198,17 +208,19 @@ header {
   padding: 0 3.5%;
   border-bottom: 1px solid var(--border);
   font-size: 20px;
-  font-weight: 650;
+  font-weight: 850;
+  font-style: italic;
 }
 .live,
 small {
+  font-style: normal;
   font-size: 12px;
-  color: var(--green);
+  color: var(--positive);
   font-weight: 550;
 }
 .live {
-  border: 1px solid #33db9929;
-  background: #32dc9810;
+  border: 1px solid #bbbbbb29;
+  background: #aaaaaa10;
   padding: 4px 9px;
   border-radius: 20px;
 }
@@ -219,9 +231,9 @@ small {
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: var(--green);
+  background: var(--positive);
   margin: 0 6px 2px 0;
-  box-shadow: 0 0 9px #30ffa977;
+  box-shadow: 0 0 9px #bbbbbb77;
 }
 header button {
   padding: 7px;
@@ -229,7 +241,7 @@ header button {
 }
 .unread:after {
   position: absolute;
-  background: var(--mint);
+  background: var(--highlight);
   right: 0;
   top: 8px;
   box-shadow: 0 0 0 2px var(--card);
@@ -323,10 +335,10 @@ article:before,
   padding: 30px 34px;
   overflow: hidden;
   background:
-    linear-gradient(90deg, transparent 96%, #54ac8910 0) 0 0/32px 32px,
-    linear-gradient(transparent 96%, #54ac8910 0) 0 0/32px 32px,
-    radial-gradient(ellipse at 80% 70%, #22523e54, transparent 55%),
-    linear-gradient(110deg, #54ac8919, #54ac890c),
+    linear-gradient(90deg, transparent 96%, #99999910 0) 0 0/32px 32px,
+    linear-gradient(transparent 96%, #99999910 0) 0 0/32px 32px,
+    radial-gradient(ellipse at 80% 70%, #44444454, transparent 55%),
+    linear-gradient(110deg, #99999919, #9999990c),
     var(--card);
 }
 canvas {
@@ -351,14 +363,15 @@ h3,
 strong {
   margin: 0;
   letter-spacing: -0.04em;
-  font-weight: 650;
+  font-weight: 850;
+  font-style: italic;
 }
 h1 {
   font-size: clamp(28px, 2.7vw, 46px);
   overflow-wrap: anywhere;
 }
 b {
-  color: var(--mint);
+  color: var(--highlight);
   font-weight: inherit;
 }
 h2 {
@@ -394,7 +407,7 @@ select {
   opacity: 0;
 }
 .select:focus-within {
-  outline: 2px solid var(--mint);
+  outline: 2px solid var(--highlight);
 }
 .stats,
 .pair {
@@ -438,7 +451,7 @@ strong {
 small {
   gap: 5px;
   width: fit-content;
-  background: #29d69d11;
+  background: #bbbbbb11;
   padding: 3px 7px;
   border-radius: 7px;
 }
@@ -462,7 +475,7 @@ small .icon {
   color: var(--accent);
 }
 .chart {
-  --accent: #50a884;
+  --accent: var(--positive);
   padding: clamp(16px, 2vw, 30px);
 }
 .chart h3 {
@@ -485,8 +498,8 @@ small .icon {
   border-color: color-mix(in srgb, var(--border), var(--muted) 18%);
 }
 .periods button[aria-pressed="true"] {
-  color: white;
-  background: #2c654f;
+  background: var(--text);
+  color: var(--bg);
   border-color: transparent;
 }
 .graph {
@@ -618,7 +631,7 @@ th:last-child {
   text-align: right;
 }
 td:last-child {
-  color: var(--green);
+  color: var(--positive);
 }
 .item {
   padding: 15px 0;
@@ -652,7 +665,7 @@ input[type="checkbox"] {
   border-radius: 18px;
 }
 input[type="checkbox"]:checked {
-  background: #54ac89;
+  background: #999999;
 }
 input[type="checkbox"]:before {
   content: "";
@@ -682,7 +695,7 @@ input:checked:before {
 code {
   overflow-wrap: anywhere;
   max-width: 100%;
-  color: var(--mint);
+  color: var(--highlight);
 }
 .secret:not(.open) code {
   filter: blur(7px);
@@ -693,7 +706,7 @@ code {
   margin-top: 18px;
 }
 .secret:not(.open) {
-  background-image: radial-gradient(ellipse, #54ac8933, transparent 74%);
+  background-image: radial-gradient(ellipse, #99999933, transparent 74%);
 }
 .secret:not(.open)::before,
 .secret:not(.open)::after {
@@ -703,21 +716,37 @@ code {
   pointer-events: none;
   opacity: 0.55;
   background:
-    radial-gradient(circle at 21% 36%, var(--mint) 1px, transparent 1.7px) 0 0/71px 53px,
-    radial-gradient(circle at 78% 79%, var(--green) 0.6px, transparent 1.3px) 0 0/37px 43px,
-    radial-gradient(circle at 43% 16%, var(--mint) 1px, transparent 2px) 0 0/97px 61px;
+    radial-gradient(circle at 21% 36%, var(--highlight) 1px, transparent 1.7px)
+      0 0/71px 53px,
+    radial-gradient(circle at 78% 79%, var(--positive) 0.6px, transparent 1.3px)
+      0 0/37px 43px,
+    radial-gradient(circle at 43% 16%, var(--highlight) 1px, transparent 2px) 0
+      0/97px 61px;
   animation: twinkle 4.7s ease-in-out infinite;
 }
 .secret:not(.open)::after {
-  background-position: 23px 15px, 17px 7px, 9px 24px;
-  background-size: 41px 39px, 83px 47px, 131px 73px;
+  background-position:
+    23px 15px,
+    17px 7px,
+    9px 24px;
+  background-size:
+    41px 39px,
+    83px 47px,
+    131px 73px;
   animation-duration: 6.1s;
   animation-delay: -3s;
 }
 @keyframes twinkle {
-  0%, 100% { opacity: 0.24; }
-  45% { opacity: 0.92; }
-  75% { opacity: 0.46; }
+  0%,
+  100% {
+    opacity: 0.24;
+  }
+  45% {
+    opacity: 0.92;
+  }
+  75% {
+    opacity: 0.46;
+  }
 }
 .secret button {
   z-index: 1;
@@ -748,7 +777,7 @@ dialog::backdrop {
   top: 0;
   left: 0;
   height: 3px;
-  background: #54ac89;
+  background: #999999;
   z-index: 8;
   animation: load 0.6s forwards;
 }
@@ -934,8 +963,8 @@ article > label,
   }
   input:focus-visible {
     outline: none;
-    border-color: var(--mint);
-    box-shadow: 0 0 0 4px #54ac8924;
+    border-color: var(--highlight);
+    box-shadow: 0 0 0 4px #99999924;
   }
   input[type="checkbox"]:checked {
     animation: pop 0.3s ease-out;
@@ -979,7 +1008,7 @@ article > label,
     }
     tr:hover td,
     .item:hover {
-      background-color: #54ac890d;
+      background-color: #9999990d;
     }
   }
 }
@@ -1012,7 +1041,7 @@ article > label,
 }
 @keyframes reveal {
   from {
-    box-shadow: inset 0 0 56px #54ac8999;
+    box-shadow: inset 0 0 56px #99999999;
   }
 }
 @keyframes ring {
@@ -1045,8 +1074,8 @@ dialog p {
 }
 dialog .confirm,
 dialog form button {
-  background: #2c654f;
-  color: white;
+  background: var(--text);
+  color: var(--bg);
 }
 dialog form button {
   width: 100%;
@@ -1104,7 +1133,7 @@ output {
   z-index: 9;
 }
 .notice {
-  --tone: var(--green);
+  --tone: var(--positive);
   --accent: var(--tone);
   position: relative;
   overflow: hidden;
@@ -1171,5 +1200,17 @@ output {
   }
   dialog.updates {
     top: 70px;
+  }
+}
+
+@media (max-width: 410px) {
+  header {
+    font-size: 14px;
+  }
+  .periods button {
+    padding-inline: 6px;
+  }
+  .stats .row {
+    font-size: 11px;
   }
 }

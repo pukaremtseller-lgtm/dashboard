@@ -14,7 +14,24 @@ const pages = [
     "Settings",
   ],
   icons = ["House", "Globe", "CodeXml", "Users", "History", "Settings"];
-let page = 0,
+// Resolve relative to the script so project pages also work under /dashboard/.
+const root = new URL(".", document.currentScript.src);
+const base = document.querySelector("base") || document.createElement("base");
+base.href = root.href;
+if (!base.isConnected) document.head.prepend(base);
+const routes = [
+  "home",
+  "global-statistics",
+  "scripts",
+  "autojoiner",
+  "history",
+  "settings",
+];
+function currentPage() {
+  const section = location.pathname.slice(root.pathname.length).split("/")[0];
+  return Math.max(0, routes.indexOf(section));
+}
+let page = currentPage(),
   tab = 0,
   game = "All games",
   ranges = [30, 30, 30],
@@ -39,7 +56,11 @@ function toggleMenu() {
   $("output").replaceChildren();
   document.body.classList.toggle("wide");
 }
-function go(i) {
+function go(i, navigatingBack = false) {
+  if (!navigatingBack && page !== i) {
+    history.pushState(null, "", new URL(routes[i] + "/", root));
+  }
+  document.title = "NRB • " + pages[i];
   $("output").replaceChildren();
   page = i;
   dialog.close();
@@ -272,7 +293,12 @@ function line(values, id, mini = false) {
   });
   return `<svg class="${mini ? "spark" : "plot"}" viewBox="0 -5 ${w} ${h + 6}" preserveAspectRatio="none"><defs><linearGradient id="g${id}" x2="0" y2="1"><stop stop-color="currentColor" stop-opacity=".38"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/></linearGradient></defs><path d="${d} L${w} ${h} H0Z" fill="url(#g${id})"/><path d="${d}" stroke="currentColor" stroke-width="${mini ? 2 : 3}" fill="none"/>${mini ? "" : `<circle cx="${pts.at(-1)[0]}" cy="${pts.at(-1)[1]}" r="5" fill="currentColor" stroke="white" stroke-width="2"/>`}</svg>`;
 }
-const colors = ["#60b796", "#a3b7aa", "#2dd4ac", "#ffb54d"];
+const colors = [
+  "var(--highlight)",
+  "var(--positive)",
+  "var(--highlight)",
+  "var(--positive)",
+];
 function stats(global = false) {
   let m = global ? 84 : 1;
   let metrics = (a) => [
@@ -594,7 +620,10 @@ function render() {
             `<button onclick="go(${i})" title="${p}">${icon(icons[i])}<span>${p}</span></button>`,
         )
         .join("");
-  for (const [element, attr] of [[$(".brand img"), "src"], [$('link[rel="icon"]'), "href"]]) {
+  for (const [element, attr] of [
+    [$(".brand img"), "src"],
+    [$('link[rel="icon"]'), "href"],
+  ]) {
     if (element.getAttribute(attr) !== logo) element.setAttribute(attr, logo);
   }
   sidebar
@@ -638,17 +667,13 @@ function wave() {
         ctx.lineTo(x, y);
       }
       ctx.strokeStyle =
-        "hsla(" +
-        (152 + j * 0.3) +
-        ",32%," +
-        (j % 8 === 0 ? 78 : 60) +
-        "%,.55)";
+        j % 8 === 0 ? "rgba(172,172,172,.6)" : "rgba(128,128,128,.42)";
       ctx.lineWidth = j % 8 === 0 ? 2 : 1;
       ctx.stroke();
     }
     for (let j = 1; j < 330; j++) {
       ctx.fillStyle =
-        "rgba(200,237,221," + (0.55 + 0.45 * Math.sin(j + t / 500)) + ")";
+        "rgba(230,230,230," + (0.55 + 0.45 * Math.sin(j + t / 500)) + ")";
       ctx.fillRect((j * 643) % 1800, (j * j * 197) % 300, j % 4, j % 4);
     }
     if (!reducedMotion.matches)
@@ -664,7 +689,18 @@ reducedMotion.addEventListener("change", () => {
       .forEach((a) => a.cancel());
   } else if ($("canvas")) wave();
 });
-render();
+if (
+  location.pathname === root.pathname ||
+  location.pathname === root.pathname + "index.html"
+) {
+  history.replaceState(
+    null,
+    "",
+    root.pathname + "home/" + location.search + location.hash,
+  );
+}
+window.addEventListener("popstate", () => go(currentPage(), true));
+go(page, true);
 setInterval(() => {
   addHit(Date.now());
 

@@ -1104,14 +1104,12 @@ accountPanel.onchange = ({ target }) => {
   save();
 };
 function syncAccountPanel() {
-  const names = savedScripts.users ?? ["NRB", "Ryzen"];
   accountPanel.querySelector(".account-id b").textContent = profile.stream
     ? "Streamer"
     : profile.Nickname;
-  accountPanel.querySelector(".account-id div span").textContent =
-    profile.stream
-      ? "Hidden"
-      : names.map((n) => "@" + n).join(", ") || "No usernames";
+  accountPanel.querySelector(".account-id div span").textContent = profile.stream
+    ? "Hidden"
+    : "@" + profile.Nickname;
   accountPanel.querySelectorAll("[data-theme]").forEach((btn) => {
     btn.setAttribute("aria-pressed", btn.dataset.theme === profile.theme);
   });

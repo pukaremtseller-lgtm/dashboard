@@ -122,9 +122,13 @@ header {
   justify-content: space-between;
 }
 aside,
-header {
+header,
+:where(#account-panel) {
   background: var(--bar);
   backdrop-filter: blur(22px);
+}
+aside,
+header {
   position: fixed;
   z-index: 3;
 }
@@ -395,7 +399,8 @@ body {
   min-height: 100dvh;
 }
 header,
-aside {
+aside,
+:where(#account-panel) {
   background-image: linear-gradient(
     125deg,
     #ffc04d0b,
@@ -1381,7 +1386,8 @@ header button[title="Sun"] {
 body.light {
   background-image: linear-gradient(145deg, #f6f8fd, transparent 58%);
 }
-.light :is(header, aside) {
+.light :is(header, aside),
+.light :where(#account-panel) {
   background-image: none;
   box-shadow: 0 2px 16px #2c437009;
 }
@@ -1678,8 +1684,6 @@ header .menu {
   overscroll-behavior: contain;
   padding: 10px;
   color: var(--text);
-  background: color-mix(in srgb, var(--card) 93%, transparent);
-  backdrop-filter: blur(24px);
   border: 1px solid var(--border);
   border-radius: 20px;
   box-shadow:

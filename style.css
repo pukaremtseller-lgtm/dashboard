@@ -16,9 +16,9 @@
 }
 body {
   margin: 0;
-  --bg: #080808;
-  --card: #141414;
-  --bar: #0e0e0eef;
+  --bg: #08080b;
+  --card: #111115;
+  --bar: #101014d9;
   --border: #303030;
   --text: #f5f5f5;
   --muted: #a6a6a6;
@@ -27,7 +27,9 @@ body {
   --amber: #ffba68;
   --sky: #70c4ff;
   --rose: #ff89b4;
-  --positive: var(--sky);
+  --aqua: #59dbc9;
+  --lime: #67d996;
+  --positive: var(--lime);
   --accent: var(--violet);
   --rail: 82px;
   background: var(--bg);
@@ -48,6 +50,8 @@ body.light {
   --violet: #6a3bc5;
   --amber: #995000;
   --sky: #0069a6;
+  --aqua: #006c64;
+  --lime: #167344;
   --rose: #b62561;
   color-scheme: light;
 }
@@ -183,22 +187,17 @@ aside .icon {
 aside button:last-child {
   margin-top: auto;
 }
-body[data-section="global-statistics"],
-.tabs button:nth-child(2) {
+body[data-section="global-statistics"] {
   --accent: var(--amber);
 }
-body[data-section="autojoiner"],
-.tabs button:nth-child(3) {
+body[data-section="autojoiner"] {
   --accent: var(--rose);
 }
-body[data-section="history"],
+body[data-section="history"] {
+  --accent: var(--lime);
+}
 body[data-section="settings"] {
   --accent: var(--sky);
-}
-aside button.active {
-  background: color-mix(in srgb, var(--accent) 14%, transparent);
-  color: var(--accent);
-  border-color: color-mix(in srgb, var(--accent) 35%, transparent);
 }
 aside span {
   opacity: 0;
@@ -330,7 +329,7 @@ article:before,
   background: linear-gradient(
       120deg,
       var(--border) 27%,
-      color-mix(in srgb, var(--accent) 56%, var(--border)),
+      color-mix(in srgb, var(--accent) 35%, var(--border)),
       var(--border) 65%
     )
     0 0/250% 100%;
@@ -346,34 +345,101 @@ article:before,
     background-position: 100% 0;
   }
 }
+body {
+  background-image:
+    radial-gradient(
+      ellipse at 99% 16%,
+      color-mix(in srgb, var(--violet) 9%, transparent),
+      transparent 44%
+    ),
+    radial-gradient(
+      ellipse at 0% 85%,
+      color-mix(in srgb, var(--aqua) 5%, transparent),
+      transparent 42%
+    );
+  background-attachment: fixed;
+  min-height: 100dvh;
+}
+header,
+aside {
+  background-image: linear-gradient(
+    125deg,
+    #ffc04d0b,
+    transparent 46%,
+    #9f7aff0b
+  );
+}
 .banner {
-  min-height: 157px;
-  display: flex;
-  align-items: center;
-  padding: 30px 34px;
+  padding: 0;
   overflow: hidden;
+  background: linear-gradient(175deg, #9999990b, transparent), var(--card);
+}
+.hero-content {
+  display: flex;
+  position: relative;
+  align-items: center;
+  gap: 22px;
+  min-height: 154px;
+  padding: 30px 34px;
+  isolation: isolate;
+  background: radial-gradient(
+    ellipse 280px 190px at 3% 15%,
+    color-mix(in srgb, var(--accent) 21%, transparent),
+    transparent
+  );
+}
+.hero-content:before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
   background:
-    linear-gradient(90deg, transparent 96%, #99999910 0) 0 0/32px 32px,
-    linear-gradient(transparent 96%, #99999910 0) 0 0/32px 32px,
-    radial-gradient(ellipse at 80% 70%, #44444454, transparent 55%),
-    linear-gradient(110deg, #99999919, #9999990c),
-    var(--card);
+    linear-gradient(90deg, #99999916 1px, transparent 1px) 0 0/30px 30px,
+    linear-gradient(#99999916 1px, transparent 1px) 0 0/30px 30px;
+  mask-image: linear-gradient(105deg, black, transparent 75%);
+}
+.watermark {
+  position: absolute;
+  right: 4%;
+  top: 50%;
+  transform: translateY(-50%) rotate(-16deg);
+  color: var(--accent);
+  opacity: 0.11;
+  z-index: -1;
+  pointer-events: none;
+}
+.watermark .icon {
+  width: 190px;
+  height: 190px;
+  stroke-width: 2.4;
+}
+.hero-content .tile {
+  flex: none;
+  width: 62px;
+  height: 62px;
+  border-radius: 19px;
+}
+.hero-content .tile .icon {
+  width: 30px;
+  height: 30px;
+}
+.hero-copy {
+  min-width: 0;
+}
+.hero-copy p {
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.55;
+  margin: 7px 0 0;
 }
 canvas {
   position: absolute;
   right: 0;
   height: 100%;
-  width: 78%;
-  mask-image: linear-gradient(90deg, transparent, #000 58%);
+  width: 66%;
+  opacity: 0.48;
+  mask-image: linear-gradient(90deg, transparent, #000 70%);
   pointer-events: none;
-}
-.banner div {
-  position: relative;
-}
-.date {
-  color: var(--muted);
-  font-size: 14px;
-  margin-bottom: 13px;
 }
 h1,
 h2,
@@ -458,7 +524,7 @@ select {
   border: 1px solid color-mix(in srgb, currentColor 30%, transparent);
   background: color-mix(in srgb, currentColor 12%, transparent);
   border-radius: 11px;
-  box-shadow: 0 5px 20px color-mix(in srgb, currentColor 13%, transparent);
+  box-shadow: 0 5px 20px color-mix(in srgb, currentColor 22%, transparent);
 }
 strong {
   font-size: clamp(24px, 2.2vw, 40px);
@@ -492,11 +558,21 @@ small .icon {
   height: 44px;
   color: var(--accent);
 }
+.chart,
+article:has(.secret) {
+  background:
+    radial-gradient(
+      ellipse 235px 160px at 5% 0%,
+      color-mix(in srgb, var(--accent) 14%, transparent),
+      transparent
+    ),
+    linear-gradient(175deg, #99999909, transparent), var(--card);
+}
 .chart {
   padding: clamp(16px, 2vw, 30px);
 }
 .chart h3 {
-  color: var(--accent);
+  color: var(--text);
   font-size: 14px;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -674,9 +750,11 @@ article > .between {
 .tabs button:hover {
   color: var(--text);
 }
+aside button.active,
 .tabs button.active,
 .periods button[aria-pressed="true"] {
-  background: var(--accent);
+  background: var(--highlight);
+  box-shadow: 0 3px 20px #ffffff12;
   color: var(--bg);
   border-color: transparent;
 }
@@ -886,20 +964,33 @@ article > label,
     padding: 78px 14px 30px;
     gap: 13px;
   }
-  .banner {
-    padding: 19px;
-    min-height: 145px;
-    align-items: start;
+  .hero-content {
+    padding: 20px 16px;
+    gap: 14px;
+    min-height: 130px;
+  }
+  .hero-content .tile {
+    width: 44px;
+    height: 44px;
+    border-radius: 14px;
+  }
+  .hero-content .tile .icon {
+    width: 23px;
+    height: 23px;
+  }
+  .hero-copy p {
+    font-size: 12px;
+  }
+  .watermark {
+    right: -22px;
+    opacity: 0.08;
+  }
+  .watermark .icon {
+    width: 134px;
+    height: 134px;
   }
   canvas {
-    width: 100%;
-    height: 65%;
-    bottom: -12%;
-    mask-image: linear-gradient(transparent, black);
-  }
-  .date {
-    font-size: 12px;
-    margin-bottom: 7px;
+    opacity: 0.2;
   }
   h1 {
     font-size: 24px;

@@ -293,7 +293,7 @@ function line(values, id, mini = false) {
   });
   return `<svg class="${mini ? "spark" : "plot"}" viewBox="0 -5 ${w} ${h + 6}" preserveAspectRatio="none"><defs><linearGradient id="g${id}" x2="0" y2="1"><stop stop-color="currentColor" stop-opacity=".38"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/></linearGradient></defs><path d="${d} L${w} ${h} H0Z" fill="url(#g${id})"/><path d="${d}" stroke="currentColor" stroke-width="${mini ? 2 : 3}" fill="none"/>${mini ? "" : `<circle cx="${pts.at(-1)[0]}" cy="${pts.at(-1)[1]}" r="5" fill="currentColor" stroke="white" stroke-width="2"/>`}</svg>`;
 }
-const colors = ["var(--violet)", "var(--amber)", "var(--sky)", "var(--rose)"];
+const colors = ["var(--aqua)", "var(--lime)", "var(--violet)", "var(--amber)"];
 function stats(global = false) {
   let m = global ? 84 : 1;
   let metrics = (a) => [
@@ -355,7 +355,7 @@ function chart(i) {
       maximumFractionDigits: 1,
     });
   return `<article class="chart" style="--accent:${colors[i - 1]}">
- <h3>${title}</h3>
+ <h3><span class="tile">${icon(earnings ? "Wallet" : "Zap")}</span>${title}</h3>
  <div class="periods">${[7, 30, 90, "Custom"].map((n, k) => `<button aria-pressed="${k === 3 ? Array.isArray(ranges[i]) : ranges[i] === n}" onclick="changeRange(${i},${k})">${k === 3 ? n : n + " days"}</button>`).join("")}</div>
  <div class="graph" style="--x:${x(last)}%;--y:${y(values[last])}%">
  ${[top, (top + bottom) / 2, bottom].map((v, k) => `<div class="gridline" style="top:${50 * k}%"><span>${axis(v)}</span></div>`).join("")}
@@ -395,8 +395,56 @@ function gameFilter(all = true) {
     "Gamepad2",
   );
 }
+function timeOfDay(hour) {
+  if (hour < 5 || hour >= 23) return ["Late night", "Moon", "violet"];
+  if (hour < 12) return ["Good morning", "Sun", "amber"];
+  if (hour < 18) return ["Good afternoon", "Sun", "sky"];
+  return ["Good evening", "Moon", "rose"];
+}
+function bannerContent(now) {
+  const [greeting, symbol, tone] = timeOfDay(now.getHours());
+  const mark =
+    page === 0
+      ? symbol
+      : [null, "Trophy", "CodeXml", "Users", "Zap", "Settings"][page];
+  const description = [
+    now.toLocaleDateString("en-US", {
+      weekday: "long",
+      month: "long",
+      day: "numeric",
+      year: "numeric",
+    }),
+    "Platform activity and leaderboard",
+    "Manage usernames and script previews",
+    "View your script and online receivers",
+    "Search and sort your recent hits",
+    "Manage your profile, privacy and access",
+  ][page];
+  const title =
+    page === 0
+      ? `${greeting}, <b>${profile.stream ? "Streamer" : profile.Nickname}</b>`
+      : pages[page];
+  return `<div class="hero-content" ${page === 0 ? 'style="--accent:var(--' + tone + ')"' : ""}>
+ <span class="watermark">${icon(mark)}</span>
+ <span class="tile">${icon(mark)}</span>
+ <div class="hero-copy"><h1>${title}</h1><p>${description}</p></div></div>`;
+}
+function banner() {
+  const now = new Date();
+  return `<section class="banner" data-time="${now.toDateString() + timeOfDay(now.getHours())[0]}">${page === 0 ? "<canvas></canvas>" : ""}${bannerContent(now)}</section>`;
+}
+function updateGreeting() {
+  if (page !== 0) return;
+  const now = new Date();
+  const key = now.toDateString() + timeOfDay(now.getHours())[0];
+  const hero = $(".banner");
+  if (hero.dataset.time !== key) {
+    hero.querySelector(".hero-content").outerHTML = bannerContent(now);
+    hero.dataset.time = key;
+  }
+}
 function home(global) {
-  return `<section class="banner"><canvas></canvas><div><div class="date">${icon("CalendarDays")}${date().toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", year: "numeric" })}</div><h1>${global ? "Global statistics" : `Good ${date().getHours() < 12 ? "morning" : date().getHours() < 18 ? "afternoon" : "evening"}, <b>${profile.stream ? "Streamer" : profile.Nickname}</b>`}</h1></div></section>
+  return `${banner()}
 <div class="between heading"><h2>${global ? "Platform overview" : "Overview"}</h2><div class="row">${gameFilter()}${range(0)}</div></div>
 <div id="metrics">${stats(global)}</div>
 ${global ? leader() : `<div class="pair">${chart(1)}${chart(2)}</div><article><div class="between"><h3>${icon("History")}Recent hits</h3><button onclick="go(4)">View all ${icon("ArrowRight")}</button></div><div id="recent">${table(period(0).list.slice(0, 5))}</div></article>`}`;
@@ -631,15 +679,12 @@ function render() {
     '<div class="progress"></div>' +
     (page < 2
       ? home(page === 1)
-      : '<div class="heading between"><h1>' +
-        pages[page] +
-        "</h1><span>Local demo</span></div>" +
-        [, , scripts, join, historyPage, settings][page]());
+      : banner() + [, , scripts, join, historyPage, settings][page]());
   if (page === 4) $("#query").value = query;
   document
     .querySelectorAll("[data-field]")
     .forEach((x) => (x.value = drafts[x.dataset.field] || ""));
-  if (page < 2) wave();
+  if (page === 0) wave();
   animateScreen();
 }
 let waveGeneration = 0;
@@ -697,7 +742,9 @@ if (
 }
 window.addEventListener("popstate", () => go(currentPage(), true));
 go(page, true);
+document.addEventListener("visibilitychange", updateGreeting);
 setInterval(() => {
+  updateGreeting();
   addHit(Date.now());
 
   if (page < 2) {

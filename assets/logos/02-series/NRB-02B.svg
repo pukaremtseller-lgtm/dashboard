@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 140 66" role="img" aria-label="NRB">
+<rect width="140" height="66" fill="black"/>
+<g fill="white" fill-rule="evenodd">
+<g transform="translate(0 -2)"><path d="M12 52V14H26L40 34V14H65C86 14 86 35 74 39L81 49Q84 54 94 57Q77 59 70 52L54 33H64C71 33 71 23 64 23H52V52H40L24 31V52Z"/>
+<path d="M84 14H109C131 14 131 29 120 32C133 35 130 52 110 52H89L84 45ZM96 23V29H110C116 29 116 23 110 23ZM96 37V43H110C117 43 117 37 110 37Z"/></g>
+</g>
+</svg>

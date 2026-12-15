@@ -1172,7 +1172,8 @@ article > label,
 }
 @keyframes reveal {
   from {
-    box-shadow: inset 0 0 56px #99999999;
+    box-shadow: inset 0 0 56px
+      color-mix(in srgb, var(--accent) 56%, transparent);
   }
 }
 @keyframes ring {
@@ -1203,13 +1204,11 @@ dialog p {
   color: var(--muted);
   margin-bottom: 22px;
 }
-dialog .confirm,
-dialog form button {
+dialog .confirm {
   background: var(--text);
   color: var(--bg);
 }
-dialog form button {
-  width: 100%;
+dialog form .right {
   margin-top: 8px;
 }
 body:has(dialog[open]) {
@@ -1442,7 +1441,7 @@ body.light {
   background: transparent;
   color: var(--muted);
 }
-.light dialog :is(.confirm, form button) {
+.light dialog .confirm {
   background: var(--violet);
   color: white;
 }
@@ -1481,5 +1480,64 @@ body.light {
   }
   to {
     clip-path: circle(145% at 90% 0);
+  }
+}
+
+.secret.open code {
+  animation: reveal-text 0.45s ease-out;
+}
+@keyframes reveal-text {
+  from {
+    color: var(--accent);
+    filter: blur(7px);
+    opacity: 0.45;
+  }
+}
+.edit-bar:not([hidden]) {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  position: fixed;
+  bottom: max(18px, env(safe-area-inset-bottom));
+  left: calc((100% + var(--rail)) / 2);
+  translate: -50% 0;
+  max-width: calc(100% - var(--rail) - 24px);
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  background: var(--bar);
+  backdrop-filter: blur(22px);
+  box-shadow: 0 10px 35px #0003;
+  z-index: 4;
+  animation: notice-in 0.24s ease-out;
+}
+.edit-bar span {
+  white-space: nowrap;
+  margin: 0 10px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.edit-bar button:last-child {
+  color: var(--bg);
+  background: var(--text);
+}
+body:has(.edit-bar:not([hidden])) main {
+  padding-bottom: 115px;
+}
+body:has(.edit-bar:not([hidden])) output {
+  bottom: 100px;
+}
+main input {
+  scroll-margin-bottom: 115px;
+}
+@media (max-width: 540px) {
+  .edit-bar span {
+    display: none;
+  }
+  .edit-bar {
+    width: calc(100% - 28px);
+  }
+  .edit-bar button {
+    flex: 1;
   }
 }

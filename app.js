@@ -32,7 +32,7 @@ function currentPage() {
   return Math.max(0, routes.indexOf(section));
 }
 let page = currentPage(),
-  tab = 0,
+  tab = Number(sessionStorage.getItem("nrb.tab")) || 0,
   game = "All games",
   ranges = [30, 30, 30],
   users = ["NRB", "Ryzen"],
@@ -41,7 +41,7 @@ let page = currentPage(),
   token = "",
   scriptId = demoScriptId(),
   sort = 0,
-  query = "",
+  query = sessionStorage.getItem("nrb.query") || "",
   latestUpdate = "interactive-charts";
 let profile = JSON.parse(localStorage.nova || '{"Nickname":"nullstrix"}');
 if (!/^\w{1,20}$/.test(profile.Nickname)) profile.Nickname = "nullstrix";
@@ -63,6 +63,7 @@ function go(i, navigatingBack = false) {
   document.title = "NRB • " + pages[i];
   $("output").replaceChildren();
   page = i;
+  sessionStorage.setItem("nrb.section", routes[i]);
   dialog.close();
   document.body.classList.remove("wide");
   render();
@@ -243,7 +244,7 @@ function changeRange(i, k) {
   if (k < 3) return apply([7, 30, 90][k]);
   render();
   modal(
-    `<h2>Custom dates</h2><form>From<input type="date" required value="${iso(date(6))}" max="${iso(date())}">To<input type="date" required value="${iso(date())}" max="${iso(date())}"><button>Apply</button></form>`,
+    `<h2>Custom dates</h2><form>From<input type="date" required value="${iso(date(6))}" max="${iso(date())}">To<input type="date" required value="${iso(date())}" max="${iso(date())}"><div class="right"><button type="button" onclick="dialog.close()">Cancel</button><button class="confirm">Save</button></div></form>`,
   );
   $("form").onsubmit = (e) => {
     e.preventDefault();
@@ -543,7 +544,7 @@ function join() {
   );
 }
 function addUser() {
-  let n = $("#user").value.trim();
+  let n = pendingUser.trim();
   if (
     !/^\w{1,20}$/.test(n) ||
     users.some((x) => x.toLowerCase() == n.toLowerCase()) ||
@@ -554,29 +555,102 @@ function addUser() {
       true,
     );
   users.push(n);
+  pendingUser = "";
   render();
+  return true;
 }
-const drafts = {};
+const savedScripts = JSON.parse(sessionStorage.getItem("nrb.scripts") || "{}");
+const drafts = { ...savedScripts.fields };
+let pendingUser = "",
+  pendingNick = profile.Nickname;
+const edits = document.createElement("div");
+edits.className = "edit-bar";
+edits.hidden = true;
+edits.innerHTML =
+  '<span>Unsaved changes</span><button onclick="finishEdit(false)">Cancel</button><button onclick="finishEdit(true)">Save</button>';
+document.body.append(edits);
+
+function scriptState() {
+  return { users: [...users], split, extra, fields: { ...drafts } };
+}
+function restoreScripts() {
+  users = (savedScripts.users || ["NRB", "Ryzen"])
+    .filter((n) => /^\w{1,20}$/.test(n))
+    .slice(0, 10);
+  split = !!savedScripts.split;
+  extra = ["None", "MM2 Halloween Farm", "Custom"].includes(savedScripts.extra)
+    ? savedScripts.extra
+    : "None";
+  pendingUser = "";
+}
+restoreScripts();
+let initialScripts = JSON.stringify(scriptState());
+function updateBar() {
+  const changed =
+    page === 2
+      ? pendingUser !== "" || JSON.stringify(scriptState()) !== initialScripts
+      : page === 4
+        ? query !== (sessionStorage.getItem("nrb.query") || "")
+        : page === 5 && pendingNick !== profile.Nickname;
+  edits.hidden = !changed;
+}
+main.addEventListener("input", ({ target }) => {
+  if (target.id === "nick") pendingNick = target.value;
+  if (target.id === "user") pendingUser = target.value;
+  if (target.dataset.field) {
+    const key = target.dataset.field;
+    if (target.value) drafts[key] = target.value;
+    else delete drafts[key];
+  }
+  updateBar();
+});
+function finishEdit(commit) {
+  if (page === 2) {
+    if (commit) {
+      if (pendingUser && !addUser()) return;
+      Object.assign(savedScripts, scriptState());
+      initialScripts = JSON.stringify(savedScripts);
+      sessionStorage.setItem("nrb.scripts", initialScripts);
+    } else {
+      restoreScripts();
+      for (const key in drafts) delete drafts[key];
+      Object.assign(drafts, savedScripts.fields);
+    }
+  } else if (page === 4) {
+    if (commit) sessionStorage.setItem("nrb.query", query);
+    else query = sessionStorage.getItem("nrb.query") || "";
+  } else if (page === 5) {
+    if (commit) {
+      if (!/^\w{1,20}$/.test(pendingNick))
+        return toast("Use letters, numbers or underscores", true);
+      profile.Nickname = pendingNick;
+      localStorage.nova = JSON.stringify(profile);
+    } else pendingNick = profile.Nickname;
+  }
+  render();
+  if (commit) toast("Changes saved");
+}
+
 function field(s, p) {
-  return `<label>${s}<input data-field="${s}" type="url" autocomplete="off" placeholder="${p}" oninput="drafts[this.dataset.field]=this.value"></label>`;
+  return `<label>${s}<input data-field="${s}" type="url" autocomplete="off" placeholder="${p}"></label>`;
 }
 function toggle(s, key, on) {
   return `<div class="between item">${s}<input aria-label="${s}" type="checkbox" ${on ? "checked" : ""} onchange="${key}=this.checked;save()"></div>`;
 }
 function scripts() {
   return (
-    `<article class="tabs">${["Send items", "Receive items", "Visual"].map((s, i) => `<button class="${i === tab ? "active" : ""}" onclick="tab=${i};render()">${s}</button>`).join("")}</article><div class="between"><h3>Game</h3>${gameFilter(false)}</div>` +
+    `<article class="tabs">${["Send items", "Receive items", "Visual"].map((s, i) => `<button class="${i === tab ? "active" : ""}" onclick="tab=${i};sessionStorage.setItem('nrb.tab',tab);render()">${s}</button>`).join("")}</article><div class="between"><h3>Game</h3>${gameFilter(false)}</div>` +
     (tab === 1
       ? join()
       : `
 <article><h3>Usernames · ${users.length}/10</h3>${users.map((u, i) => `<div class="between item"><div class="row">${avatar(i)}${u}</div>${button("X", "users.splice(" + i + ",1);render()")}</div>`).join("")}<div class="row"><input id="user" maxlength="20" placeholder="Roblox username" onkeydown="if(event.key==='Enter')addUser()">${button("Plus", "addUser()", "Add")}</div></article>
-${tab === 0 ? `<article><h3>Discord notifications</h3>${toggle("Webhook Splitting", "split", split)}${(split ? ["Big Hits Webhook", "Small Hits Webhook", "Logs"] : ["Webhook"]).map((s) => field(s, "https://discord.com/api/webhooks/…")).join("")}</article>` : ""}
+${tab === 0 ? `<article><h3>Discord notifications</h3>${toggle("Webhook Splitting", "split", split)}${(split ? ["Big Hits Webhook", "Small Hits Webhook", "Logs Webhook"] : ["Webhook"]).map((s) => field(s, "https://discord.com/api/webhooks/…")).join("")}</article>` : ""}
 ${code(tab ? "Visual script" : "Script", '-- loadstring("MM2 • Preview only")')}
 <article><div class="between"><h3>Additional Script</h3>${select(["None", "MM2 Halloween Farm", "Custom"], ["None", "MM2 Halloween Farm", "Custom"].indexOf(extra), "extra=this.value;render()")}</div>${extra === "Custom" ? field("Raw script link", "https://example.com/demo.lua") : ""}</article>${extra === "None" ? "" : code(extra, "-- " + extra + " • Preview only")}`)
   );
 }
 function settings() {
-  return `<article><h3>Profile</h3><div class="row"><input aria-label="Nickname" id="nick" value="${profile.Nickname}" maxlength="20"><button onclick="if(/^\\w{1,20}$/.test(nick.value)){profile.Nickname=nick.value;save();toast('Profile saved')}else toast('Use letters, numbers or underscores',true)">Save</button></div>${["Discord", "Telegram"].map((s) => `<div class="between item">${s}<button onclick="profile.${s}=!profile.${s};save()">${profile[s] ? "Unlink" : "Link"}</button></div>`).join("")}${toggle("Streamer mode", "profile.stream", profile.stream)}${toggle("Hide in leaderboard", "profile.hide", profile.hide)}</article>
+  return `<article><h3>Profile</h3><div class="row"><input aria-label="Nickname" id="nick" maxlength="20" onkeydown="if(event.key==='Enter')finishEdit(true)"></div>${["Discord", "Telegram"].map((s) => `<div class="between item">${s}<button onclick="profile.${s}=!profile.${s};save()">${profile[s] ? "Unlink" : "Link"}</button></div>`).join("")}${toggle("Streamer mode", "profile.stream", profile.stream)}${toggle("Hide in leaderboard", "profile.hide", profile.hide)}</article>
 <article><h3>Access</h3><div class="between item">Access token<button onclick="regenerate('token')">${token ? "Regenerate" : "Create"}</button></div><div class="between item">AutoJoiner script<button onclick="regenerate('script')">Regenerate</button></div></article>${token ? code("Demo token", token) : ""}<article class="actions">${["Log out", "Log out of all devices", "Delete account"].map((s, i) => `<button onclick="endSession(${i})">${s}</button>`).join("")}</article>`;
 }
 function endSession(i) {
@@ -586,7 +660,16 @@ function endSession(i) {
       ? "This will delete your local demo preferences."
       : "Only this demo session will end.",
     () => {
-      if (i === 2) localStorage.removeItem("nova");
+      if (i === 2) {
+        localStorage.removeItem("nova");
+        for (const key of [
+          "nrb.scripts",
+          "nrb.query",
+          "nrb.tab",
+          "nrb.section",
+        ])
+          sessionStorage.removeItem(key);
+      }
       modal(
         '<h2>Session ended</h2><button autofocus onclick="location.reload()">Restart demo</button>',
       );
@@ -698,6 +781,9 @@ function render() {
       ? home(page === 1)
       : banner() + [, , scripts, join, historyPage, settings][page]());
   if (page === 4) $("#query").value = query;
+  if ($("#nick")) $("#nick").value = pendingNick;
+  if ($("#user")) $("#user").value = pendingUser;
+  updateBar();
   document
     .querySelectorAll("[data-field]")
     .forEach((x) => (x.value = drafts[x.dataset.field] || ""));
@@ -879,10 +965,12 @@ if (
   location.pathname === root.pathname ||
   location.pathname === root.pathname + "index.html"
 ) {
+  const last = sessionStorage.getItem("nrb.section");
+  if (routes.includes(last)) page = routes.indexOf(last);
   history.replaceState(
     null,
     "",
-    root.pathname + "home/" + location.search + location.hash,
+    root.pathname + routes[page] + "/" + location.search + location.hash,
   );
 }
 window.addEventListener("popstate", () => go(currentPage(), true));

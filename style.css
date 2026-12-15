@@ -148,6 +148,7 @@ aside {
   padding-bottom: 24px;
 }
 .brand {
+  overflow: hidden;
   flex: none;
   width: 100%;
   padding-left: 11.5px;
@@ -893,6 +894,8 @@ dialog::backdrop {
   background: #0006;
 }
 .right {
+  gap: 12px;
+  flex-wrap: wrap;
   display: flex;
   justify-content: end;
 }

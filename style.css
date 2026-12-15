@@ -1532,12 +1532,38 @@ main input {
 }
 @media (max-width: 540px) {
   .edit-bar span {
-    display: none;
+    flex-basis: 100%;
+    margin: 0;
+    text-align: center;
+    white-space: normal;
+  }
+  body:has(.edit-bar:not([hidden])) main {
+    padding-bottom: 150px;
+  }
+  body:has(.edit-bar:not([hidden])) output {
+    bottom: 135px;
+  }
+  main input {
+    scroll-margin-bottom: 150px;
   }
   .edit-bar {
+    flex-wrap: wrap;
     width: calc(100% - 28px);
   }
   .edit-bar button {
     flex: 1;
+  }
+}
+
+dialog [data-discard] {
+  color: var(--rose);
+}
+@media (max-width: 380px) {
+  dialog .right:has([data-discard]) {
+    gap: 8px;
+  }
+  dialog .right:has([data-discard]) button {
+    flex: 1 1 auto;
+    padding-inline: 6px;
   }
 }

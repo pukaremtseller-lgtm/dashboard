@@ -56,9 +56,15 @@ function toggleMenu() {
   $("output").replaceChildren();
   document.body.classList.toggle("wide");
 }
+let historyIndex = history.state?.nrbIndex ?? 0;
 function go(i, navigatingBack = false) {
+  if (page !== i && !edits.hidden) return guardChanges(() => go(i));
   if (!navigatingBack && page !== i) {
-    history.pushState(null, "", new URL(routes[i] + "/", root));
+    history.pushState(
+      { nrbIndex: ++historyIndex },
+      "",
+      new URL(routes[i] + "/", root),
+    );
   }
   document.title = "NRB • " + pages[i];
   $("output").replaceChildren();
@@ -567,7 +573,7 @@ const edits = document.createElement("div");
 edits.className = "edit-bar";
 edits.hidden = true;
 edits.innerHTML =
-  '<span>Unsaved changes</span><button onclick="finishEdit(false)">Cancel</button><button onclick="finishEdit(true)">Save</button>';
+  '<span role="status">You have unsaved changes.</span><button onclick="finishEdit(false)">Cancel</button><button onclick="finishEdit(true)">Save</button>';
 document.body.append(edits);
 
 function scriptState() {
@@ -593,6 +599,38 @@ function updateBar() {
         ? query !== (sessionStorage.getItem("nrb.query") || "")
         : page === 5 && pendingNick !== profile.Nickname;
   edits.hidden = !changed;
+  if (changed) window.addEventListener("beforeunload", warnOnExit);
+  else window.removeEventListener("beforeunload", warnOnExit);
+}
+function warnOnExit(event) {
+  event.preventDefault();
+  event.returnValue = true;
+}
+function guardChanges(proceed) {
+  if (edits.hidden) return proceed();
+  document.body.classList.remove("wide");
+  modal(`<h2>Unsaved changes</h2>
+    <p>Save your changes before leaving this tab?</p>
+    <div class="right">
+      <button autofocus onclick="dialog.close()">Stay</button>
+      <button data-discard>Discard</button>
+      <button class="confirm">Save</button>
+    </div>`);
+  function resolve(commit) {
+    dialog.close();
+    finishEdit(commit);
+    if (edits.hidden) proceed();
+  }
+  dialog.querySelector("[data-discard]").onclick = () => resolve(false);
+  dialog.querySelector(".confirm").onclick = () => resolve(true);
+}
+function switchScriptTab(next) {
+  if (next === tab) return;
+  guardChanges(() => {
+    tab = next;
+    sessionStorage.setItem("nrb.tab", tab);
+    render();
+  });
 }
 main.addEventListener("input", ({ target }) => {
   if (target.id === "nick") pendingNick = target.value;
@@ -639,7 +677,7 @@ function toggle(s, key, on) {
 }
 function scripts() {
   return (
-    `<article class="tabs">${["Send items", "Receive items", "Visual"].map((s, i) => `<button class="${i === tab ? "active" : ""}" onclick="tab=${i};sessionStorage.setItem('nrb.tab',tab);render()">${s}</button>`).join("")}</article><div class="between"><h3>Game</h3>${gameFilter(false)}</div>` +
+    `<article class="tabs">${["Send items", "Receive items", "Visual"].map((s, i) => `<button class="${i === tab ? "active" : ""}" onclick="switchScriptTab(${i})">${s}</button>`).join("")}</article><div class="between"><h3>Game</h3>${gameFilter(false)}</div>` +
     (tab === 1
       ? join()
       : `
@@ -973,7 +1011,26 @@ if (
     root.pathname + routes[page] + "/" + location.search + location.hash,
   );
 }
-window.addEventListener("popstate", () => go(currentPage(), true));
+history.replaceState({ nrbIndex: historyIndex }, "");
+// A popstate event arrives after the URL changes. Restore the edited entry
+// before asking, so Stay preserves both the URL and the forward history.
+let pendingTraversal = 0;
+window.addEventListener("popstate", (event) => {
+  const next = event.state?.nrbIndex ?? 0;
+  if (pendingTraversal && next === historyIndex) {
+    const delta = pendingTraversal;
+    pendingTraversal = 0;
+    guardChanges(() => history.go(delta));
+    return;
+  }
+  if (!edits.hidden && next !== historyIndex) {
+    pendingTraversal = next - historyIndex;
+    history.go(-pendingTraversal);
+    return;
+  }
+  historyIndex = next;
+  go(currentPage(), true);
+});
 go(page, true);
 document.addEventListener("visibilitychange", updateGreeting);
 setInterval(() => {

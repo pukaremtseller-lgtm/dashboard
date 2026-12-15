@@ -693,20 +693,23 @@ async function copyDemo(el) {
     toast("Reveal and select text to copy", true);
   }
 }
-const offline = new Set(
-  JSON.parse(sessionStorage.getItem("nrb.offline") || "[]"),
+const endedSessions = new Map(
+  JSON.parse(sessionStorage.getItem("nrb.endedSessions") || "[]"),
 );
 function receiverStats() {
   // Keep the mock assignment stable when new hits are prepended.
   return users.map((user, i) => {
+    const name = profile.stream ? "Hidden" : user;
+    const ended = endedSessions.get(user);
+    if (ended) return { i, name, ...ended, online: false };
     const list = hits.filter((h) => h.id % users.length === i);
     return {
       i,
-      name: profile.stream ? "Hidden" : user,
+      name,
       value: total(list),
       count: list.length,
       largest: list.reduce((max, h) => Math.max(max, h.price), 0),
-      online: !offline.has(user),
+      online: true,
     };
   });
 }
@@ -730,7 +733,7 @@ function receiverList(onlineOnly) {
             ? `<button aria-label="Actions for ${name}" onclick="receiverActions(${i})">•••</button>`
             : online
               ? ""
-              : `<button onclick="setOnline(${i},true)">Enable</button>`
+              : `<small>Offline</small>`
         }
       </div>`,
         )
@@ -743,7 +746,7 @@ function receiverActions(i) {
   const r = receiverStats()[i];
   modal(`<h2>${r.name}</h2><div class="row actions">
     ${button("Eye", `receiverDetails(${i})`, "Details")}
-    ${button("LogOut", `setOnline(${i},false)`, "Disable", "disable-receiver")}
+    ${button("LogOut", `endDemoSession(${i})`, "End session")}
   </div>`);
 }
 function receiverDetails(i) {
@@ -758,17 +761,13 @@ function refreshReceivers() {
   $("#receivers").outerHTML = receiverList(true);
   $("#receiver-ranking").outerHTML = receiverList(false);
 }
-function setOnline(i, online) {
-  if (online) offline.delete(users[i]);
-  else offline.add(users[i]);
-  sessionStorage.setItem("nrb.offline", JSON.stringify([...offline]));
+function endDemoSession(i) {
+  const { name, value, count, largest } = receiverStats()[i];
+  endedSessions.set(users[i], { value, count, largest });
+  sessionStorage.setItem("nrb.endedSessions", JSON.stringify([...endedSessions]));
   dialog.close();
   refreshReceivers();
-  toast(
-    online
-      ? "Receiver enabled"
-      : "Receiver disabled. Enable it in the leaderboard.",
-  );
+  toast(`Demo session ended for ${name}.`);
 }
 function join() {
   return (
@@ -970,6 +969,7 @@ function endSession(i) {
         for (const key of [
           "nrb.scripts",
           "nrb.offline",
+          "nrb.endedSessions",
           "nrb.query",
           "nrb.tab",
           "nrb.section",

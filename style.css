@@ -1825,8 +1825,8 @@ header button[aria-label="Profile"]:hover .avatar {
 }
 
 footer,
-footer div,
-footer span {
+footer nav,
+footer a {
   display: flex;
   align-items: center;
 }
@@ -1842,22 +1842,35 @@ footer > img {
 body:not(.light) footer > img {
   filter: invert(1);
 }
-footer div {
+footer nav {
   gap: 12px;
 }
-footer span {
+footer a {
   color: var(--muted);
   gap: 8px;
   min-height: 44px;
   padding: 0 8px;
   font-size: 13px;
   font-weight: 600;
+  text-decoration: none;
+  transition: color 0.2s;
+}
+footer a:is(:hover, :focus-visible) {
+  color: var(--text);
+}
+footer a img {
+  transition: transform 0.2s;
+}
+@media (prefers-reduced-motion: no-preference) {
+  footer a:hover img {
+    transform: translateY(-2px);
+  }
 }
 @media (max-width: 540px) {
-  footer div {
+  footer nav {
     gap: 6px;
   }
-  footer span {
+  footer a {
     padding: 0 4px;
     gap: 6px;
     font-size: 12px;

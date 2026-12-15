@@ -22,7 +22,7 @@ let page = 0,
   split = false,
   extra = "None",
   token = "",
-  version = 1,
+  scriptId = demoScriptId(),
   sort = 0,
   query = "",
   unread = true;
@@ -49,9 +49,69 @@ function toast(t) {
   timeout = setTimeout(() => ($("output").textContent = ""), 2400);
 }
 function modal(s) {
-  dialog.innerHTML =
-    '<div class="right">' + button("X", "dialog.close()") + "</div>" + s;
-  dialog.showModal();
+  dialog.innerHTML = button("X", "dialog.close()", "", "close") + s;
+  dialog.setAttribute("aria-label", dialog.querySelector("h2").textContent);
+  if (!dialog.open) dialog.showModal();
+  dialog.querySelector("[autofocus], input")?.focus();
+}
+dialog.addEventListener("click", (e) => {
+  const r = dialog.getBoundingClientRect();
+  if (
+    e.target === dialog &&
+    (e.clientX < r.left ||
+      e.clientX > r.right ||
+      e.clientY < r.top ||
+      e.clientY > r.bottom)
+  )
+    dialog.close();
+});
+document.addEventListener(
+  "click",
+  (e) => {
+    if (
+      document.body.classList.contains("wide") &&
+      !e.target.closest("aside,.mobile")
+    ) {
+      document.body.classList.remove("wide");
+      e.preventDefault();
+      e.stopPropagation();
+    }
+  },
+  true,
+);
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") document.body.classList.remove("wide");
+});
+function confirmAction(title, message, action) {
+  modal(
+    `<h2>${title}?</h2><p>${message}</p><div class="right"><button autofocus onclick="dialog.close()">Cancel</button><button class="confirm">Confirm</button></div>`,
+  );
+  dialog.querySelector(".confirm").onclick = () => {
+    dialog.close();
+    action();
+  };
+}
+function demoScriptId() {
+  return crypto
+    .getRandomValues(new Uint32Array(1))[0]
+    .toString(16)
+    .padStart(8, "0");
+}
+function regenerate(kind) {
+  const script = kind === "script";
+  const label = script ? "AutoJoiner script" : "access token";
+  function replace() {
+    if (script) scriptId = demoScriptId();
+    else token = "demo-" + crypto.randomUUID();
+    render();
+    toast(script ? "Script regenerated" : "Access token ready");
+  }
+  if (!script && !token) return replace();
+  confirmAction(
+    "Regenerate " + label,
+    "This will replace the current demo " + label + ".",
+    replace,
+  );
 }
 const names = [
   "Vortex",
@@ -162,7 +222,7 @@ function trend(a, b) {
 }
 function series(i) {
   let { n, from, list } = period(i),
-    len = Math.min(n, 30),
+    len = Math.min(n, 180),
     b = Array.from({ length: len }, (_, j) => {
       let d = new Date(from);
       d.setDate(d.getDate() + Math.ceil((j * n) / len));
@@ -192,7 +252,7 @@ function line(values, id, mini = false) {
   });
   return `<svg class="${mini ? "spark" : "plot"}" viewBox="0 -5 ${w} ${h + 6}" preserveAspectRatio="none"><defs><linearGradient id="g${id}" x2="0" y2="1"><stop stop-color="currentColor" stop-opacity=".38"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/></linearGradient></defs><path d="${d} L${w} ${h} H0Z" fill="url(#g${id})"/><path d="${d}" stroke="currentColor" stroke-width="${mini ? 2 : 3}" fill="none"/>${mini ? "" : `<circle cx="${pts.at(-1)[0]}" cy="${pts.at(-1)[1]}" r="5" fill="currentColor" stroke="white" stroke-width="2"/>`}</svg>`;
 }
-const colors = ["#508cff", "#a07aff", "#2dd4ac", "#ffb54d"];
+const colors = ["#60b796", "#a3b7aa", "#2dd4ac", "#ffb54d"];
 function stats(global = false) {
   let m = global ? 84 : 1;
   let metrics = (a) => [
@@ -230,22 +290,61 @@ function stats(global = false) {
   );
 }
 function chart(i) {
-  let data = series(i),
-    amount = i === 1,
-    vals = data.map((v) => (amount ? v.sum : v.count)),
-    max = Math.max(4, ...vals),
-    labels = data.map((o) => short(o.d));
-  return `<article style="--accent:${colors[i - 1]}"><div class="between"><h3>${icon(amount ? "TrendingUp" : "ChartNoAxesColumn")}${amount ? "Earnings" : "Hits"}</h3>${range(i)}</div><div class="graph">${Array.from({ length: 5 }, (_, k) => `<div class="gridline" style="top:${k * 25}%"><span>${amount ? "$" : ""}${Math.round((max * (4 - k)) / 4)}</span></div>`).join("")}
-${amount ? line(vals, 5) : '<div class="bars">' + vals.map((v) => `<i style="height:${(100 * v) / max}%"></i>`).join("") + "</div>"}
-<div class="hover">${vals.map((v, k) => `<div><em>${labels[k]} · ${amount ? money(v) : v + " hits"}</em></div>`).join("")}</div>
-<div class="labels">${labels
-    .filter(
-      (_, k) =>
-        k === labels.length - 1 ||
-        (k < labels.length - 2 && k % Math.ceil(labels.length / 5) === 0),
-    )
-    .map((l) => "<span>" + l + "</span>")
-    .join("")}</div></div></article>`;
+  const data = series(i),
+    earnings = i === 1,
+    title = earnings ? "Earnings" : "Hits";
+  const values = data.map((d) => (earnings ? d.sum : d.count));
+  const lo = Math.min(...values),
+    hi = Math.max(...values);
+  const padding = Math.max(1, (hi - lo) * 0.12);
+  const bottom = Math.max(0, Math.floor(lo - padding));
+  const top = bottom + 2 * Math.ceil((hi + padding - bottom) / 2);
+  const x = (j) => (values.length === 1 ? 50 : (100 * j) / (values.length - 1));
+  const y = (v) => (100 * (top - v)) / (top - bottom);
+  const points = values.map((v, j) => x(j) + "," + y(v)).join(" ");
+  const last = values.length - 1;
+  const ticks = Array.from(
+    new Set([0, Math.round(last / 3), Math.round((last * 2) / 3), last]),
+  );
+  const fmt = (v) => (earnings ? money(v) : String(v));
+  const axis = (v) =>
+    (earnings ? "$" : "") +
+    v.toLocaleString("en-US", {
+      notation: "compact",
+      maximumFractionDigits: 1,
+    });
+  return `<article class="chart">
+ <h3>${title}</h3>
+ <div class="periods">${[7, 30, 90, "Custom"].map((n, k) => `<button aria-pressed="${k === 3 ? Array.isArray(ranges[i]) : ranges[i] === n}" onclick="changeRange(${i},${k})">${k === 3 ? n : n + " days"}</button>`).join("")}</div>
+ <div class="graph" style="--x:${x(last)}%;--y:${y(values[last])}%">
+ ${[top, (top + bottom) / 2, bottom].map((v, k) => `<div class="gridline" style="top:${50 * k}%"><span>${axis(v)}</span></div>`).join("")}
+ <svg class="plot" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+ <defs><linearGradient id="area${i}" x2="0" y2="1"><stop stop-color="currentColor" stop-opacity=".38"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/></linearGradient></defs>
+ ${last ? `<polygon points="0,100 ${points} 100,100" fill="url(#area${i})"/><polyline points="${points}" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>` : ""}</svg>
+ ${data.map((d, j) => `<i class="point" data-date="${short(d.d)}" data-value="${fmt(values[j])}" style="left:${x(j)}%;top:${y(values[j])}%"></i>`).join("")}
+ <div class="guide"></div><div class="marker"></div>
+ <div class="tip"><span>${short(data[last].d)}</span><b>${fmt(values[last])}</b></div>
+ <div class="labels">${ticks.map((j) => `<span style="left:${x(j)}%;transform:translateX(-${x(j)}%)">${short(data[j].d)}</span>`).join("")}</div>
+ <input type="range" min="0" max="${last}" value="${last}" aria-label="${title} by date" aria-valuetext="${short(data[last].d)} ${fmt(values[last])}" oninput="inspectPoint(this)" onpointermove="inspectPoint(this,event)" onpointerdown="inspectPoint(this,event)">
+ </div></article>`;
+}
+function inspectPoint(input, event) {
+  const graph = input.parentElement;
+  if (event) {
+    const rect = graph.getBoundingClientRect();
+    input.value = Math.round(
+      ((event.clientX - rect.left) * input.max) / rect.width,
+    );
+  }
+  const point = graph.querySelectorAll(".point")[input.valueAsNumber];
+  graph.style.setProperty("--x", point.style.left);
+  graph.style.setProperty("--y", point.style.top);
+  graph.querySelector(".tip span").textContent = point.dataset.date;
+  graph.querySelector(".tip b").textContent = point.dataset.value;
+  input.setAttribute(
+    "aria-valuetext",
+    point.dataset.date + " " + point.dataset.value,
+  );
 }
 function gameFilter(all = true) {
   return select(
@@ -325,7 +424,7 @@ function join() {
   return (
     code(
       "Your auto-joiner script",
-      '-- loadstring("Demo only • AutoJoiner v' + version + '")',
+      '-- loadstring("Demo only • AutoJoiner • ' + scriptId + '")',
     ) +
     `<article><h3>${icon("Users")}Receivers online · ${users.length}</h3>${users
       .map((u, i) => {
@@ -369,11 +468,20 @@ ${code(tab ? "Visual script" : "Script", '-- loadstring("MM2 • Preview only")'
 }
 function settings() {
   return `<article><h3>Profile</h3><div class="row"><input aria-label="Nickname" id="nick" value="${profile.Nickname}" maxlength="20"><button onclick="if(/^\\w{1,20}$/.test(nick.value)){profile.Nickname=nick.value;save();toast('Saved')}else toast('Use letters, numbers or underscores')">Save</button></div>${["Discord", "Telegram"].map((s) => `<div class="between item">${s}<button onclick="profile.${s}=!profile.${s};save()">${profile[s] ? "Unlink" : "Link"}</button></div>`).join("")}${toggle("Streamer mode", "profile.stream", profile.stream)}${toggle("Hide in leaderboard", "profile.hide", profile.hide)}</article>
-<article><h3>Access</h3><div class="between item">Access token<button onclick="token='demo-'+crypto.randomUUID();render()">${token ? "Regenerate" : "Create"}</button></div><div class="between item">AutoJoiner script · v${version}<button onclick="version++;render();toast('Demo script regenerated')">Regenerate</button></div></article>${token ? code("Demo token", token) : ""}<article class="actions">${["Log out", "Log out of all devices", "Delete account"].map((s, i) => `<button onclick="endSession(${i})">${s}</button>`).join("")}</article>`;
+<article><h3>Access</h3><div class="between item">Access token<button onclick="regenerate('token')">${token ? "Regenerate" : "Create"}</button></div><div class="between item">AutoJoiner script<button onclick="regenerate('script')">Regenerate</button></div></article>${token ? code("Demo token", token) : ""}<article class="actions">${["Log out", "Log out of all devices", "Delete account"].map((s, i) => `<button onclick="endSession(${i})">${s}</button>`).join("")}</article>`;
 }
 function endSession(i) {
-  modal(
-    `<h2>${["Log out", "Log out of all devices", "Delete account"][i]}?</h2><p>Only this demo is affected.</p><button onclick="if(${i}===2)localStorage.removeItem('nova');modal('<h2>Session ended</h2><button onclick=location.reload()>Restart demo</button>')">Confirm</button>`,
+  confirmAction(
+    ["Log out", "Log out of all devices", "Delete account"][i],
+    i === 2
+      ? "This will delete your local demo preferences."
+      : "Only this demo session will end.",
+    () => {
+      if (i === 2) localStorage.removeItem("nova");
+      modal(
+        '<h2>Session ended</h2><button autofocus onclick="location.reload()">Restart demo</button>',
+      );
+    },
   );
 }
 function notify() {
@@ -443,12 +551,6 @@ function animateScreen() {
     850,
     35,
   );
-  entrance(
-    ".bars i",
-    [{ transform: "scaleY(0)" }, { transform: "scaleY(1)" }],
-    550,
-    12,
-  );
 }
 
 function toggleTheme() {
@@ -464,7 +566,7 @@ function toggleTheme() {
 function render() {
   document.body.classList.toggle("light", !!profile.light);
   $("aside").innerHTML =
-    `<div class="brand"><svg viewBox="0 0 44 44"><path fill="#528aff" d="M22 0Q24 19 44 22Q24 25 22 44Q19 25 0 22Q19 19 22 0"/><path fill="white" d="M34 0Q35 8 42 9Q35 10 34 18Q33 10 26 9Q33 8 34 0"/></svg><span>Nova</span></div>` +
+    `<div class="brand"><svg viewBox="0 0 44 44"><path fill="#64b997" d="M22 0Q24 19 44 22Q24 25 22 44Q19 25 0 22Q19 19 22 0"/><path fill="white" d="M34 0Q35 8 42 9Q35 10 34 18Q33 10 26 9Q33 8 34 0"/></svg><span>Nova</span></div>` +
     button(
       "PanelLeft",
       "document.body.classList.toggle('wide')",
@@ -515,8 +617,8 @@ function wave() {
       }
       ctx.strokeStyle =
         "hsla(" +
-        (214 + j * 0.63) +
-        ",100%," +
+        (152 + j * 0.3) +
+        ",32%," +
         (j % 8 === 0 ? 78 : 60) +
         "%,.55)";
       ctx.lineWidth = j % 8 === 0 ? 2 : 1;
@@ -524,7 +626,7 @@ function wave() {
     }
     for (let j = 1; j < 330; j++) {
       ctx.fillStyle =
-        "rgba(180,212,255," + (0.55 + 0.45 * Math.sin(j + t / 500)) + ")";
+        "rgba(200,237,221," + (0.55 + 0.45 * Math.sin(j + t / 500)) + ")";
       ctx.fillRect((j * 643) % 1800, (j * j * 197) % 300, j % 4, j % 4);
     }
     if (!reducedMotion.matches)
@@ -553,7 +655,14 @@ setInterval(() => {
       document.querySelectorAll(".graph").forEach((el, j) => {
         const template = document.createElement("template");
         template.innerHTML = chart(j + 1);
-        el.replaceWith(template.content.querySelector(".graph"));
+        const next = template.content.querySelector(".graph");
+        const input = el.querySelector("input");
+        const focused = input === document.activeElement;
+        const slider = next.querySelector("input");
+        if (input.max === slider.max) slider.value = input.value;
+        el.replaceWith(next);
+        inspectPoint(slider);
+        if (focused) slider.focus({ preventScroll: true });
       });
     }
   }

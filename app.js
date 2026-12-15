@@ -376,8 +376,111 @@ function chart(i) {
  <input type="range" min="0" max="${last}" value="${last}" aria-label="${title} by date" aria-valuetext="${short(data[last].d)} ${fmt(values[last])}" oninput="inspectPoint(this)" onpointermove="inspectPoint(this,event)" onpointerdown="inspectPoint(this,event)">
  </div></article>`;
 }
-function inspectPoint(input, event) {
+// Interpolate both series at every bend so changing the period keeps the line continuous.
+function sampleHeight(heights, x) {
+  const pos = x * (heights.length - 1);
+  const i = Math.floor(pos);
+  return heights[i] + ((heights[i + 1] ?? heights[i]) - heights[i]) * (pos - i);
+}
+
+function animateChart(graph, previous) {
+  if (reducedMotion.matches) return;
+  const points = [...graph.querySelectorAll(".point")];
+  const line = graph.querySelector("polyline");
+  const area = graph.querySelector("polygon");
+  const heights = points.map((p) => parseFloat(p.style.top));
+  const old = previous
+    ? [...previous.querySelectorAll(".point")].map((p) =>
+        parseFloat(p.style.top),
+      )
+    : [];
+  const initial = !old.length;
+  if (
+    !initial &&
+    old.length === heights.length &&
+    heights.every((y, i) => y === old[i])
+  )
+    return;
+  const duration = initial ? 950 : 460;
+  const options = { duration, fill: "backwards", easing: "ease-out" };
+  if (initial) {
+    graph
+      .querySelector(".plot")
+      .animate(
+        [
+          { clipPath: "inset(-10% 100% -10% -5%)" },
+          { clipPath: "inset(-10% -1% -10% -5%)" },
+        ],
+        { ...options, easing: "linear" },
+      );
+    area?.animate([{ opacity: 0 }, { opacity: 1 }], options);
+    points.forEach((point, i) =>
+      point.animate(
+        [
+          { opacity: 0, scale: 0.3 },
+          { opacity: 1, scale: 1 },
+        ],
+        { ...options, duration: 190, delay: (duration * i) / points.length },
+      ),
+    );
+  } else if (line) {
+    const fractions = (a) => a.map((_, i) => i / Math.max(1, a.length - 1));
+    const xs = [...new Set([...fractions(old), ...fractions(heights)])].sort(
+      (a, b) => a - b,
+    );
+    const bends = xs.map((x) => [
+      100 * x,
+      sampleHeight(old, x),
+      sampleHeight(heights, x),
+    ]);
+    const target = line.getAttribute("points");
+    const started = performance.now();
+    function frame(now) {
+      if (!graph.isConnected) return;
+      const progress = Math.min(1, Math.max(0, (now - started) / duration));
+      const done =
+        progress === 1 || reducedMotion.matches || graph.dataset.interacting;
+      const path = done
+        ? target
+        : bends
+            .map(([x, a, b]) => x + "," + (b + (a - b) * (1 - progress) ** 3))
+            .join(" ");
+      line.setAttribute("points", path);
+      area.setAttribute("points", "0,100 " + path + " 100,100");
+      if (!done) requestAnimationFrame(frame);
+    }
+    frame(started);
+    graph.querySelectorAll(".point,.marker").forEach((point) => {
+      const x =
+        parseFloat(point.style.left || graph.style.getPropertyValue("--x")) /
+        100;
+      point.animate([{ top: sampleHeight(old, x) + "%" }, {}], {
+        ...options,
+        easing: "cubic-bezier(.333,1,.667,1)",
+      });
+    });
+  }
+  if (initial || !line) {
+    graph
+      .querySelectorAll(".marker,.guide,.tip")
+      .forEach((el) =>
+        el.animate(
+          [{ opacity: 0 }, { opacity: getComputedStyle(el).opacity }],
+          {
+            ...options,
+            duration: 220,
+            delay: initial && line ? duration - 120 : 0,
+          },
+        ),
+      );
+  }
+}
+function inspectPoint(input, event, interactive = true) {
   const graph = input.parentElement;
+  if (interactive && !graph.dataset.interacting) {
+    graph.dataset.interacting = "true";
+    graph.getAnimations({ subtree: true }).forEach((a) => a.finish());
+  }
   if (event) {
     const rect = graph.getBoundingClientRect();
     input.value = Math.round(
@@ -769,7 +872,7 @@ function animateScreen() {
     );
   }
   entrance(
-    ".plot,.spark",
+    ".spark",
     [
       { clipPath: "inset(-15% 101% -15% -5%)" },
       { clipPath: "inset(-15% -5%)" },
@@ -812,6 +915,7 @@ function render() {
   });
   $("header").innerHTML =
     `<div class="row">${button("Menu", "toggleMenu()", "", "menu")}${pages[page]}<span class="live">Live</span></div><div class="row">${button(profile.light ? "Moon" : "Sun", "toggleTheme()")}<button class="bell ${localStorage.getItem("nova.lastUpdate") === latestUpdate ? "" : "unread"}" aria-label="Announcements" title="Announcements" aria-haspopup="dialog" onclick="notify()">${icon("Bell")}</button><button onclick="go(5)" aria-label="Profile">${avatar(0)}<span>${profile.stream ? "Streamer" : profile.Nickname}</span>${icon("ChevronDown")}</button></div>`;
+  const oldGraphs = main.querySelectorAll(".graph");
   main.innerHTML =
     '<div class="progress"></div>' +
     (page < 2
@@ -827,6 +931,9 @@ function render() {
   main.querySelectorAll(".secret:not(.open)").forEach(addSparkles);
   animateBanner();
   animateScreen();
+  main
+    .querySelectorAll(".graph")
+    .forEach((graph, i) => animateChart(graph, oldGraphs[i]));
 }
 function homeWave(ctx, t) {
   for (let j = 0; j < 52; j++) {
@@ -1050,7 +1157,8 @@ setInterval(() => {
         const slider = next.querySelector("input");
         if (input.max === slider.max) slider.value = input.value;
         el.replaceWith(next);
-        inspectPoint(slider);
+        inspectPoint(slider, null, false);
+        animateChart(next, el);
         if (focused) slider.focus({ preventScroll: true });
       });
     }

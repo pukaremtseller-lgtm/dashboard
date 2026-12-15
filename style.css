@@ -1552,3 +1552,16 @@ main input {
     flex: 1;
   }
 }
+
+@media (prefers-reduced-motion: no-preference) {
+  .graph[data-interacting] :is(.guide, .marker, .tip) {
+    transition:
+      left 100ms ease-out,
+      top 100ms ease-out;
+  }
+  .graph:is(:hover, :focus-within) .marker {
+    box-shadow:
+      0 0 0 6px color-mix(in srgb, var(--accent) 18%, transparent),
+      0 0 18px color-mix(in srgb, var(--accent) 45%, transparent);
+  }
+}

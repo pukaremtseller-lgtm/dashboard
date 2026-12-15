@@ -34,12 +34,12 @@ body {
   color-scheme: dark;
 }
 body.light {
-  --bg: #f4f7fc;
+  --bg: #f6f6f6;
   --card: white;
   --bar: #ffffffef;
-  --text: #151c32;
-  --muted: #556179;
-  --border: #dae2ee;
+  --text: #191919;
+  --muted: #595959;
+  --border: #dedede;
   --highlight: #222222;
   --positive: #444444;
   color-scheme: light;
@@ -597,6 +597,7 @@ small .icon {
     gap: 4px;
   }
   .periods button {
+    flex: 1 1 auto;
     font-size: 11px;
     padding: 6px 8px;
   }
@@ -646,8 +647,26 @@ td:last-child {
 article > .between {
   flex-wrap: wrap;
 }
+.tabs button,
+.actions button {
+  flex: 1 1 auto;
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
 .tabs button {
-  flex: 1;
+  background: var(--bg);
+  color: var(--muted);
+  font-weight: 600;
+}
+.tabs button:hover {
+  color: var(--text);
+}
+.tabs button.active {
+  background: var(--text);
+  color: var(--bg);
+  border-color: transparent;
+  box-shadow: none;
 }
 input:not([type="checkbox"]) {
   width: 100%;
@@ -917,8 +936,12 @@ article > label,
     margin-left: 39px;
     font-size: 9px;
   }
-  .tabs button {
+  .tabs {
+    gap: 5px;
     padding: 8px;
+  }
+  .tabs button {
+    padding: 8px clamp(4px, 1.5vw, 10px);
     font-size: 12px;
   }
 }

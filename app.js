@@ -542,7 +542,7 @@ function animateScreen() {
       42,
     );
     entrance(
-      "aside .active, .tabs .active",
+      ".tabs .active",
       [
         { transform: "scale(.88)" },
         { transform: "scale(1.05)" },
@@ -583,13 +583,19 @@ function toggleTheme() {
 
 function render() {
   document.body.classList.toggle("light", !!profile.light);
-  $("aside").innerHTML =
-    `<div class="brand"><svg viewBox="0 0 44 44"><path fill="#64b997" d="M22 0Q24 19 44 22Q24 25 22 44Q19 25 0 22Q19 19 22 0"/><path fill="white" d="M34 0Q35 8 42 9Q35 10 34 18Q33 10 26 9Q33 8 34 0"/></svg><span>Nova</span></div>` +
-    pages
-      .map((p, i) =>
-        button(icons[i], "go(" + i + ")", p, i === page ? "active" : ""),
-      )
-      .join("");
+  const sidebar = $("aside");
+  if (!sidebar.childElementCount)
+    sidebar.innerHTML =
+      `<div class="brand"><svg viewBox="0 0 44 44"><path fill="#64b997" d="M22 0Q24 19 44 22Q24 25 22 44Q19 25 0 22Q19 19 22 0"/><path fill="white" d="M34 0Q35 8 42 9Q35 10 34 18Q33 10 26 9Q33 8 34 0"/></svg><span>Nova</span></div>` +
+      pages
+        .map(
+          (p, i) =>
+            `<button onclick="go(${i})" title="${p}">${icon(icons[i])}<span>${p}</span></button>`,
+        )
+        .join("");
+  sidebar
+    .querySelectorAll("button")
+    .forEach((item, i) => item.classList.toggle("active", i === page));
   $("header").innerHTML =
     `<div class="row">${button("Menu", "toggleMenu()", "", "menu")}${pages[page]}<span class="live">Live</span></div><div class="row">${button(profile.light ? "Moon" : "Sun", "toggleTheme()")}<button class="bell ${localStorage.getItem("nova.lastUpdate") === latestUpdate ? "" : "unread"}" aria-label="Developer updates" title="Developer updates" aria-haspopup="dialog" onclick="notify()">${icon("Bell")}</button><button onclick="go(5)" aria-label="Profile">${avatar(0)}<span>${profile.stream ? "Streamer" : profile.Nickname}</span>${icon("ChevronDown")}</button></div>`;
   main.innerHTML =

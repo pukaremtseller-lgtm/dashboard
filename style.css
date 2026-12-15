@@ -116,16 +116,27 @@ aside {
   align-items: center;
   flex-direction: column;
   gap: 10px;
-  transition: width 0.3s;
+  --slide: 360ms cubic-bezier(0.22, 0.75, 0.22, 1);
+  overflow-x: hidden;
+  overflow-y: auto;
+  transition:
+    width var(--slide),
+    transform var(--slide),
+    box-shadow var(--slide),
+    visibility 360ms;
   z-index: 5;
   padding-bottom: 24px;
 }
 .brand {
+  flex: none;
+  width: 100%;
+  padding-left: 19.5px;
   height: 76px;
   font-weight: 760;
   font-size: 23px;
 }
 .brand svg {
+  flex: none;
   width: 42px;
   filter: drop-shadow(0 0 13px #54ac8988);
 }
@@ -136,10 +147,16 @@ header button {
   color: var(--muted);
 }
 aside button {
-  width: 48px;
+  flex: none;
+  width: calc(100% - 33px);
   height: 48px;
-  font-size: 0;
-  gap: 0;
+  justify-content: flex-start;
+  padding: 0 12px;
+  font-size: 14px;
+  gap: 12px;
+  overflow: hidden;
+  transition-property:
+    background-color, border-color, color, box-shadow, transform, scale;
   position: relative;
 }
 aside .icon {
@@ -155,21 +172,23 @@ aside button:last-child {
   border-color: #54ac8944;
   box-shadow: inset 0 0 18px #54ac8912;
 }
-.brand span {
-  display: none;
+aside span {
+  opacity: 0;
+  transform: translateX(-8px);
+  transition:
+    opacity 130ms ease,
+    transform 220ms ease;
 }
 .wide aside {
   width: 229px;
   box-shadow: 10px 0 50px #0004;
 }
-.wide aside button {
-  width: 90%;
-  justify-content: start;
-  gap: 12px;
-  font-size: 14px;
-}
-.wide .brand span {
-  display: inline;
+.wide aside span {
+  opacity: 1;
+  transform: none;
+  transition:
+    opacity 220ms ease 75ms,
+    transform 280ms ease 60ms;
 }
 header {
   height: 74px;
@@ -773,10 +792,12 @@ article > label,
   }
   aside {
     visibility: hidden;
-    overflow: hidden;
+    width: 229px;
+    transform: translateX(-100%);
   }
   .wide aside {
     visibility: visible;
+    transform: none;
   }
   header {
     height: 62px;
@@ -888,19 +909,6 @@ article > label,
 @media (prefers-reduced-motion: no-preference) {
   .live::before {
     animation: pulse 2.6s ease-in-out infinite;
-  }
-  .wide aside {
-    overflow: hidden;
-  }
-  aside {
-    transition:
-      width 0.32s cubic-bezier(0.2, 0.8, 0.2, 1),
-      visibility 0.32s,
-      box-shadow 0.32s;
-  }
-  .wide aside button,
-  .wide .brand span {
-    animation: slide 0.32s ease-out;
   }
   .icon,
   .avatar,

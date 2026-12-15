@@ -3,16 +3,107 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>NRB × Dashboard</title>
-    <link rel="icon" type="image/svg+xml" href="assets/nrb.svg" />
-    <link rel="stylesheet" href="style.css?v=footer-3" />
+    <title>NRB — Game analytics</title>
+    <meta
+      name="description"
+      content="Explore MM2 earnings, activity and leaderboard trends in the NRB dashboard."
+    />
+    <link rel="icon" href="assets/nrb.svg" />
+    <link rel="stylesheet" href="site.css" />
+    <script defer src="site.js"></script>
   </head>
   <body>
-    <aside></aside>
-    <header></header>
-    <main></main>
-    <dialog></dialog>
-    <output></output>
-    <script src="app.js?v=footer-3"></script>
+    <header>
+      <a href="./" aria-label="NRB home"
+        ><img class="logo" src="assets/nrb-light.svg" alt="NRB"
+      /></a>
+      <div class="actions">
+        <button class="theme" aria-label="Switch theme"></button>
+      </div>
+    </header>
+    <main class="hero">
+      <canvas aria-hidden="true"></canvas>
+      <section class="project">
+        <div class="intro">
+          <div class="eyebrow">
+            <img src="assets/mm2.svg" alt="" /> Murder Mystery 2
+          </div>
+          <h1>NRB <em>Dashboard</em></h1>
+          <p>
+            Track your MM2 earnings, look up individual hits and compare your
+            results on the global leaderboard.
+          </p>
+          <div class="actions">
+            <a class="btn" href="auth/#register"
+              >Register <svg><use href="assets/icons.svg#ArrowRight" /></svg></a
+            ><a class="btn ghost" href="auth/">Sign in</a>
+          </div>
+        </div>
+        <section class="preview" aria-label="Interactive dashboard preview">
+          <div class="bar">
+            <h2>
+              <svg><use href="assets/icons.svg#Activity" /></svg> Overview
+            </h2>
+            <span class="sample">Demo data</span>
+            <div class="ranges" aria-label="Preview period" role="group">
+              <button data-days="7">7D</button
+              ><button data-days="30" aria-pressed="true">30D</button
+              ><button data-days="90">90D</button>
+            </div>
+          </div>
+          <div class="metrics">
+            <div>
+              <span
+                ><svg><use href="assets/icons.svg#Wallet" /></svg>Total
+                earned</span
+              ><strong></strong>
+            </div>
+            <div>
+              <span
+                ><svg><use href="assets/icons.svg#Zap" /></svg>Total hits</span
+              ><strong></strong>
+            </div>
+            <div>
+              <span
+                ><svg><use href="assets/icons.svg#Gem" /></svg>Biggest hit</span
+              ><strong></strong>
+            </div>
+          </div>
+          <div class="plot">
+            <svg
+              viewBox="0 0 960 155"
+              preserveAspectRatio="none"
+              aria-hidden="true"
+            >
+              <defs>
+                <linearGradient id="wash" x1="0" x2="0" y1="0" y2="1">
+                  <stop stop-color="currentColor" stop-opacity=".36" />
+                  <stop offset="1" stop-color="currentColor" stop-opacity="0" />
+                </linearGradient>
+              </defs>
+              <path fill="url(#wash)" />
+              <polyline
+                fill="none"
+                stroke="currentColor"
+                stroke-width="3"
+                vector-effect="non-scaling-stroke"
+                stroke-linejoin="round"
+              />
+            </svg>
+          </div>
+          <div class="dates"></div>
+        </section>
+      </section>
+    </main>
+    <footer>
+      <img class="logo" src="assets/nrb-light.svg" alt="NRB" /><a
+        href="https://telegram.org/"
+        target="_blank"
+        rel="noopener noreferrer"
+        ><img src="assets/telegram.svg" alt="" /> Telegram</a
+      ><a href="https://discord.com/" target="_blank" rel="noopener noreferrer"
+        ><img src="assets/discord.svg" alt="" /> Discord</a
+      >
+    </footer>
   </body>
 </html>

@@ -981,7 +981,7 @@ function endSession(i) {
           sessionStorage.removeItem(key);
       }
       modal(
-        '<h2>Session ended</h2><button autofocus onclick="location.reload()">Restart demo</button>',
+        '<h2>Session ended</h2><button autofocus onclick="location.assign(root.href)">Back to NRB</button>',
       );
     },
   );

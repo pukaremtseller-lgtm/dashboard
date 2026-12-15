@@ -242,6 +242,11 @@ function range(i) {
 }
 function changeRange(i, k) {
   function apply(r) {
+    if (i) delete chartWindows[i];
+    else {
+      delete chartWindows[1];
+      delete chartWindows[2];
+    }
     if (i) ranges[i] = r;
     else ranges.fill(r);
     dialog.close();
@@ -337,8 +342,93 @@ function stats(global = false) {
     "</div>"
   );
 }
+const chartWindows = {};
+function zoomChart(i, factor, anchor) {
+  const panel = document.querySelector(`[data-chart="${i}"]`);
+  const slider = panel.querySelector(".graph input");
+  const total = Number(panel.dataset.total);
+  const size = Number(slider.max) + 1;
+  const start = chartWindows[i]?.start ?? 0;
+  const next = Math.min(total, Math.max(3, Math.round(size * factor)));
+  if (next === size) return;
+  const focus = anchor ?? slider.valueAsNumber / (size - 1);
+  const offset = Math.max(
+    0,
+    Math.min(total - next, Math.round(start + (size - next) * focus)),
+  );
+  chartWindows[i] = { start: offset, size: next };
+  refreshChart(panel, i, Math.round(start + focus * (size - 1)) - offset);
+}
+function refreshChart(panel, i, selection) {
+  const template = document.createElement("template");
+  template.innerHTML = chart(i);
+  const old = panel.querySelector(".graph");
+  const next = template.content.querySelector(".graph");
+  old.replaceWith(next);
+  const slider = next.querySelector("input");
+  slider.value = selection;
+  inspectPoint(slider, null, false);
+  const source = template.content.querySelector(".zoom");
+  const controls = panel.querySelector(".zoom");
+  controls.querySelectorAll("button").forEach((btn, k) => {
+    btn.disabled = source.children[k].disabled;
+    btn.textContent = source.children[k].textContent;
+  });
+  const pan = panel.querySelector(".pan");
+  const updated = template.content.querySelector(".pan");
+  pan.hidden = updated.hidden;
+  pan.max = updated.max;
+  pan.value = updated.value;
+}
+function panChart(input, i) {
+  chartWindows[i].start = input.valueAsNumber;
+  const panel = input.closest(".chart");
+  refreshChart(panel, i, panel.querySelector(".graph input").value);
+}
+
+// Keep the chart under the fingers stable until the pinch finishes.
+let pinch;
+function distance(touches) {
+  const [a, b] = touches;
+  return Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
+}
+main.addEventListener(
+  "touchstart",
+  (event) => {
+    const panel = event.target.closest(".graph")?.closest(".chart");
+    if (!panel || event.touches.length !== 2) return;
+    const rect = panel.querySelector(".graph").getBoundingClientRect();
+    const center = (event.touches[0].clientX + event.touches[1].clientX) / 2;
+    pinch = {
+      i: Number(panel.dataset.chart),
+      start: distance(event.touches),
+      factor: 1,
+      anchor: Math.max(0, Math.min(1, (center - rect.left) / rect.width)),
+    };
+  },
+  { passive: true },
+);
+main.addEventListener(
+  "touchmove",
+  (event) => {
+    if (!pinch || event.touches.length !== 2) return;
+    if (event.cancelable) event.preventDefault();
+    pinch.factor = pinch.start / Math.max(1, distance(event.touches));
+  },
+  { passive: false },
+);
+main.addEventListener("touchend", () => {
+  if (!pinch) return;
+  const { i, factor, anchor } = pinch;
+  pinch = null;
+  if (page === 0 && Math.abs(1 - factor) > 0.06) zoomChart(i, factor, anchor);
+});
+main.addEventListener("touchcancel", () => (pinch = null));
+
 function chart(i) {
-  const data = series(i),
+  const full = series(i);
+  const { start, size } = chartWindows[i] ?? { start: 0, size: full.length };
+  const data = full.slice(start, start + size),
     earnings = i === 1,
     title = earnings ? "Earnings" : "Hits";
   const values = data.map((d) => (earnings ? d.sum : d.count));
@@ -361,8 +451,13 @@ function chart(i) {
       notation: "compact",
       maximumFractionDigits: 1,
     });
-  return `<article class="chart" style="--accent:${colors[i - 1]}">
- <h3><span class="tile">${icon(earnings ? "Wallet" : "Zap")}</span>${title}</h3>
+  return `<article class="chart" data-chart="${i}" data-total="${full.length}" style="--accent:${colors[i - 1]}">
+ <div class="chart-head"><h3><span class="tile">${icon(earnings ? "Wallet" : "Zap")}</span>${title}</h3>
+ <div class="zoom">
+ <button aria-label="Zoom out" onclick="zoomChart(${i},2)" ${size === full.length ? "disabled" : ""}>−</button>
+ <button aria-label="Reset zoom" onclick="zoomChart(${i},Infinity,0)" ${size === full.length ? "disabled" : ""}>${+(full.length / size).toFixed(1)}×</button>
+ <button aria-label="Zoom in" onclick="zoomChart(${i},.5)" ${size <= 3 ? "disabled" : ""}>+</button>
+ </div></div>
  <div class="periods">${[7, 30, 90, "Custom"].map((n, k) => `<button aria-pressed="${k === 3 ? Array.isArray(ranges[i]) : ranges[i] === n}" onclick="changeRange(${i},${k})">${k === 3 ? n : n + " days"}</button>`).join("")}</div>
  <div class="graph" style="--x:${x(last)}%;--y:${y(values[last])}%">
  ${[top, (top + bottom) / 2, bottom].map((v, k) => `<div class="gridline" style="top:${50 * k}%"><span>${axis(v)}</span></div>`).join("")}
@@ -374,7 +469,7 @@ function chart(i) {
  <div class="tip"><span>${short(data[last].d)}</span><b>${fmt(values[last])}</b></div>
  <div class="labels">${ticks.map((j) => `<span style="left:${x(j)}%;transform:translateX(-${x(j)}%)">${short(data[j].d)}</span>`).join("")}</div>
  <input type="range" min="0" max="${last}" value="${last}" aria-label="${title} by date" aria-valuetext="${short(data[last].d)} ${fmt(values[last])}" oninput="inspectPoint(this)" onpointermove="inspectPoint(this,event)" onpointerdown="inspectPoint(this,event)">
- </div></article>`;
+ </div><input class="pan" type="range" min="0" max="${full.length - size}" value="${start}" aria-label="Pan ${title}" oninput="panChart(this,${i})" ${size === full.length ? "hidden" : ""}></article>`;
 }
 // Interpolate both series at every bend so changing the period keeps the line continuous.
 function sampleHeight(heights, x) {
@@ -461,18 +556,13 @@ function animateChart(graph, previous) {
     });
   }
   if (initial || !line) {
-    graph
-      .querySelectorAll(".marker,.guide,.tip")
-      .forEach((el) =>
-        el.animate(
-          [{ opacity: 0 }, { opacity: getComputedStyle(el).opacity }],
-          {
-            ...options,
-            duration: 220,
-            delay: initial && line ? duration - 120 : 0,
-          },
-        ),
-      );
+    graph.querySelectorAll(".marker,.guide,.tip").forEach((el) =>
+      el.animate([{ opacity: 0 }, { opacity: getComputedStyle(el).opacity }], {
+        ...options,
+        duration: 220,
+        delay: initial && line ? duration - 120 : 0,
+      }),
+    );
   }
 }
 function inspectPoint(input, event, interactive = true) {
@@ -481,13 +571,52 @@ function inspectPoint(input, event, interactive = true) {
     graph.dataset.interacting = "true";
     graph.getAnimations({ subtree: true }).forEach((a) => a.finish());
   }
+  if (event && (pinch || !event.isPrimary)) return;
+  if (event?.type === "pointerdown") {
+    // Use the full plot width instead of the native slider's shorter track.
+    event.preventDefault();
+    input.setPointerCapture(event.pointerId);
+    input.focus({ preventScroll: true });
+  }
   if (event) {
     const rect = graph.getBoundingClientRect();
     input.value = Math.round(
       ((event.clientX - rect.left) * input.max) / rect.width,
     );
   }
-  const point = graph.querySelectorAll(".point")[input.valueAsNumber];
+  const index = input.valueAsNumber;
+  if (graph.lastIndex === index) return;
+  const now = performance.now();
+  const previous = graph.lastIndex ?? Number(input.max);
+  const points = graph.getElementsByClassName("point");
+  const point = points[index];
+  if (interactive && !reducedMotion.matches) {
+    const dx =
+      ((parseFloat(points[previous].style.left) -
+        parseFloat(point.style.left)) *
+        graph.clientWidth) /
+      100;
+    const dy =
+      ((parseFloat(points[previous].style.top) - parseFloat(point.style.top)) *
+        graph.clientHeight) /
+      100;
+    const fast =
+      Math.abs(dx) > 45 ||
+      (Math.abs(dx) > 2 && Math.abs(dx) / (now - graph.lastMove) > 0.85);
+    graph.flight?.cancel();
+    if (fast) {
+      const scale = Math.min(32, Math.abs(dx) * 0.4) / Math.hypot(dx, dy);
+      graph.flight = graph.querySelector(".marker").animate(
+        [
+          { translate: `${dx * scale}px ${dy * scale}px`, filter: "blur(3px)" },
+          { translate: "0px 0px", filter: "blur(0px)" },
+        ],
+        { duration: 75, easing: "ease-out" },
+      );
+    }
+  }
+  graph.lastIndex = index;
+  graph.lastMove = now;
   graph.style.setProperty("--x", point.style.left);
   graph.style.setProperty("--y", point.style.top);
   graph.querySelector(".tip span").textContent = point.dataset.date;

@@ -1554,14 +1554,89 @@ main input {
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .graph[data-interacting] :is(.guide, .marker, .tip) {
-    transition:
-      left 100ms ease-out,
-      top 100ms ease-out;
-  }
   .graph:is(:hover, :focus-within) .marker {
     box-shadow:
       0 0 0 6px color-mix(in srgb, var(--accent) 18%, transparent),
       0 0 18px color-mix(in srgb, var(--accent) 45%, transparent);
+  }
+}
+
+header {
+  font-size: 24px;
+}
+header .menu {
+  color: var(--text);
+  min-width: 40px;
+  padding: 4px;
+}
+.menu .icon {
+  width: 28px;
+  height: 28px;
+  stroke-width: 2.5;
+}
+.chart-head,
+.zoom {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.chart-head {
+  justify-content: space-between;
+}
+.zoom button {
+  min-height: 34px;
+  min-width: 34px;
+  padding: 5px;
+  font-size: 19px;
+  line-height: 1;
+  font-weight: 600;
+}
+.zoom button:nth-child(2) {
+  font-size: 12px;
+  min-width: 40px;
+  font-variant-numeric: tabular-nums;
+}
+.zoom button:disabled {
+  color: var(--muted);
+  opacity: 0.66;
+  cursor: default;
+  transform: none;
+  border-color: var(--border);
+}
+.chart input.pan {
+  display: block;
+  min-height: 26px;
+  margin: 0;
+  padding: 0;
+  cursor: ew-resize;
+  accent-color: var(--accent);
+}
+.chart input.pan[hidden] {
+  display: none;
+}
+@media (max-width: 740px) {
+  header {
+    font-size: clamp(17px, 5vw, 21px);
+    letter-spacing: -0.04em;
+    padding-inline: 2%;
+  }
+  header .row {
+    gap: 4px;
+  }
+  header .row:last-child {
+    flex-shrink: 0;
+  }
+}
+@media (max-width: 360px) {
+  .chart-head h3 {
+    gap: 6px;
+    font-size: 12px;
+  }
+  .zoom {
+    gap: 3px;
+  }
+  header .menu {
+    min-width: 34px;
+    padding: 1px;
   }
 }

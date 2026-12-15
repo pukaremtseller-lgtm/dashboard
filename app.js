@@ -2,7 +2,7 @@ const $ = (q) => document.querySelector(q),
   main = $("main"),
   dialog = $("dialog");
 const icon = (n) =>
-  `<svg class="icon" aria-hidden="true"><use href="assets/icons.svg#${n}"/></svg>`;
+  `<svg class="icon" aria-hidden="true"><use href="assets/icons.svg?v=profile-1#${n}"/></svg>`;
 const button = (i, a, t = "", c = "") =>
   `<button class="${c}" onclick="${a}" title="${t || i}" aria-label="${t || i}">${icon(i)}${t}</button>`;
 const pages = [
@@ -68,6 +68,7 @@ function go(i, navigatingBack = false) {
       new URL(routes[i] + "/", root),
     );
   }
+  accountPanel.hidePopover();
   document.title = "NRB × " + pages[i];
   $("output").replaceChildren();
   page = i;
@@ -764,7 +765,10 @@ function refreshReceivers() {
 function endDemoSession(i) {
   const { name, value, count, largest } = receiverStats()[i];
   endedSessions.set(users[i], { value, count, largest });
-  sessionStorage.setItem("nrb.endedSessions", JSON.stringify([...endedSessions]));
+  sessionStorage.setItem(
+    "nrb.endedSessions",
+    JSON.stringify([...endedSessions]),
+  );
   dialog.close();
   refreshReceivers();
   toast(`Demo session ended for ${name}.`);
@@ -1048,9 +1052,24 @@ function animateScreen() {
   );
 }
 
+const systemLight = matchMedia("(prefers-color-scheme: light)");
+const themeModes = [
+  ["light", "Sun", "Light"],
+  ["dark", "Moon", "Dark"],
+  ["system", "Monitor", "As system"],
+];
+profile.theme ??= profile.light ? "light" : "dark";
+function isLight() {
+  return profile.theme === "system"
+    ? systemLight.matches
+    : profile.theme === "light";
+}
+systemLight.addEventListener("change", () => {
+  if (profile.theme === "system") render();
+});
 function toggleTheme() {
   const update = () => {
-    profile.light = !profile.light;
+    profile.theme = isLight() ? "dark" : "light";
     save();
   };
   if (document.startViewTransition && !reducedMotion.matches)
@@ -1058,11 +1077,68 @@ function toggleTheme() {
   else update();
 }
 
+const accountPanel = document.createElement("section");
+accountPanel.id = "account-panel";
+accountPanel.popover = "auto";
+accountPanel.setAttribute("aria-label", "Profile menu");
+accountPanel.innerHTML = `
+  <div class="account-id">${avatar(0)}<div><b></b><span></span></div></div>
+  <div class="theme-options" role="group" aria-label="Theme">
+    ${themeModes.map(([mode, symbol, label]) => `<button data-theme="${mode}">${icon(symbol)}${label}</button>`).join("")}
+  </div>
+  ${button("UserRoundPen", "profileAction('edit')", "Edit Profile")}
+  <label>${icon("Radio")}Streamer Mode<input type="checkbox" data-pref="stream"></label>
+  <label title="Hide in leaderboard">${icon("Trophy")}Hide rank<input type="checkbox" data-pref="hide"></label>
+  ${button("Settings", "profileAction('settings')", "Settings")}
+  <hr>
+  ${button("LogOut", "profileAction('logout')", "Log Out", "account-logout")}`;
+$("header").after(accountPanel);
+accountPanel.querySelectorAll("[data-theme]").forEach((btn) => {
+  btn.onclick = () => {
+    profile.theme = btn.dataset.theme;
+    save();
+  };
+});
+accountPanel.onchange = ({ target }) => {
+  profile[target.dataset.pref] = target.checked;
+  save();
+};
+function syncAccountPanel() {
+  const names = savedScripts.users ?? ["NRB", "Ryzen"];
+  accountPanel.querySelector(".account-id b").textContent = profile.stream
+    ? "Streamer"
+    : profile.Nickname;
+  accountPanel.querySelector(".account-id div span").textContent =
+    profile.stream
+      ? "Hidden"
+      : names.map((n) => "@" + n).join(", ") || "No usernames";
+  accountPanel.querySelectorAll("[data-theme]").forEach((btn) => {
+    btn.setAttribute("aria-pressed", btn.dataset.theme === profile.theme);
+  });
+  accountPanel.querySelectorAll("[data-pref]").forEach((input) => {
+    input.checked = !!profile[input.dataset.pref];
+  });
+}
+function profileAction(action) {
+  accountPanel.hidePopover();
+  const open = () => {
+    if (action === "logout") return endSession(0);
+    go(5);
+    if (action === "edit") {
+      $("#nick").focus();
+      $("#nick").select();
+    }
+  };
+  if (page === 5 && action !== "logout") open();
+  else guardChanges(open);
+}
+
 function render() {
-  document.body.classList.toggle("light", !!profile.light);
+  syncAccountPanel();
+  document.body.classList.toggle("light", isLight());
   document.body.dataset.section = routes[page];
   const sidebar = $("aside");
-  const logo = profile.light ? "assets/nrb-light.svg" : "assets/nrb.svg";
+  const logo = isLight() ? "assets/nrb-light.svg" : "assets/nrb.svg";
   if (!sidebar.childElementCount)
     sidebar.innerHTML =
       `<div class="brand"><img src="assets/nrb-light.svg" alt="NRB"><span><i aria-hidden="true">×</i> Dashboard</span></div>` +
@@ -1080,7 +1156,7 @@ function render() {
     else item.removeAttribute("aria-current");
   });
   $("header").innerHTML =
-    `<div class="row">${button("Menu", "toggleMenu()", "", "menu")}${pages[page]}<span class="live">Live</span></div><div class="row">${button(profile.light ? "Moon" : "Sun", "toggleTheme()")}<button class="bell ${localStorage.getItem("nova.lastUpdate") === latestUpdate ? "" : "unread"}" aria-label="Announcements" title="Announcements" aria-haspopup="dialog" onclick="notify()">${icon("Bell")}</button><button onclick="go(5)" aria-label="Profile">${avatar(0)}<span>${profile.stream ? "Streamer" : profile.Nickname}</span>${icon("ChevronDown")}</button></div>`;
+    `<div class="row">${button("Menu", "toggleMenu()", "", "menu")}${pages[page]}<span class="live">Live</span></div><div class="row">${button(isLight() ? "Moon" : "Sun", "toggleTheme()")}<button class="bell ${localStorage.getItem("nova.lastUpdate") === latestUpdate ? "" : "unread"}" aria-label="Announcements" title="Announcements" aria-haspopup="dialog" onclick="notify()">${icon("Bell")}</button><button popovertarget="account-panel" aria-label="Profile">${avatar(0)}<span>${profile.stream ? "Streamer" : profile.Nickname}</span>${icon("ChevronDown")}</button></div>`;
   const oldGraphs = main.querySelectorAll(".graph");
   main.innerHTML =
     '<div class="progress"></div>' +

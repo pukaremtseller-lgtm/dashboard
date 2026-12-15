@@ -387,6 +387,80 @@ function notify() {
         .join(""),
   );
 }
+const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+let lastScreen = "";
+function animateScreen() {
+  const screen = page + ":" + tab;
+  const entering = screen !== lastScreen;
+  lastScreen = screen;
+  if (reducedMotion.matches || !main.animate) return;
+
+  const entrance = (selector, frames, duration, stagger = 0) => {
+    document.querySelectorAll(selector).forEach((el, index) => {
+      el.animate(frames, {
+        duration,
+        delay: Math.min(index * stagger, 220),
+        easing: "cubic-bezier(.22,.85,.25,1)",
+        fill: "backwards",
+      });
+    });
+  };
+  if (entering) {
+    entrance(
+      "main article, .heading, .banner",
+      [
+        { opacity: 0, transform: "translateY(14px)" },
+        { opacity: 1, transform: "none" },
+      ],
+      430,
+      42,
+    );
+    entrance(
+      "aside .active, .tabs .active",
+      [
+        { transform: "scale(.88)" },
+        { transform: "scale(1.05)" },
+        { transform: "none" },
+      ],
+      360,
+    );
+    entrance(
+      ".item:nth-child(-n+10)",
+      [
+        { opacity: 0, transform: "translateX(-10px)" },
+        { opacity: 1, transform: "none" },
+      ],
+      310,
+      32,
+    );
+  }
+  entrance(
+    ".plot,.spark",
+    [
+      { clipPath: "inset(-15% 101% -15% -5%)" },
+      { clipPath: "inset(-15% -5%)" },
+    ],
+    850,
+    35,
+  );
+  entrance(
+    ".bars i",
+    [{ transform: "scaleY(0)" }, { transform: "scaleY(1)" }],
+    550,
+    12,
+  );
+}
+
+function toggleTheme() {
+  const update = () => {
+    profile.light = !profile.light;
+    save();
+  };
+  if (document.startViewTransition && !reducedMotion.matches)
+    document.startViewTransition(update);
+  else update();
+}
+
 function render() {
   document.body.classList.toggle("light", !!profile.light);
   $("aside").innerHTML =
@@ -403,7 +477,7 @@ function render() {
       )
       .join("");
   $("header").innerHTML =
-    `<div class="row">${button("Menu", "document.body.classList.toggle('wide')", "", "mobile")}${pages[page]}<span class="live">Live</span></div><div class="row">${button(profile.light ? "Moon" : "Sun", "profile.light=!profile.light;save()")}${button("Bell", "notify()", "", unread ? "bell unread" : "bell")}<button onclick="go(5)" aria-label="Profile">${avatar(0)}<span>${profile.stream ? "Streamer" : profile.Nickname}</span>${icon("ChevronDown")}</button></div>`;
+    `<div class="row">${button("Menu", "document.body.classList.toggle('wide')", "", "mobile")}${pages[page]}<span class="live">Live</span></div><div class="row">${button(profile.light ? "Moon" : "Sun", "toggleTheme()")}${button("Bell", "notify()", "", unread ? "bell unread" : "bell")}<button onclick="go(5)" aria-label="Profile">${avatar(0)}<span>${profile.stream ? "Streamer" : profile.Nickname}</span>${icon("ChevronDown")}</button></div>`;
   main.innerHTML =
     '<div class="progress"></div>' +
     (page < 2
@@ -417,14 +491,17 @@ function render() {
     .querySelectorAll("[data-field]")
     .forEach((x) => (x.value = drafts[x.dataset.field] || ""));
   if (page < 2) wave();
+  animateScreen();
 }
+let waveGeneration = 0;
 function wave() {
+  const generation = ++waveGeneration;
   const canvas = $("canvas"),
     ctx = canvas.getContext("2d");
   canvas.width = 1800;
   canvas.height = 300;
   function draw(t) {
-    if (!canvas.isConnected) return;
+    if (!canvas.isConnected || generation !== waveGeneration) return;
     ctx.clearRect(0, 0, 1800, 300);
     for (let j = 0; j < 52; j++) {
       ctx.beginPath();
@@ -450,11 +527,19 @@ function wave() {
         "rgba(180,212,255," + (0.55 + 0.45 * Math.sin(j + t / 500)) + ")";
       ctx.fillRect((j * 643) % 1800, (j * j * 197) % 300, j % 4, j % 4);
     }
-    if (!matchMedia("(prefers-reduced-motion: reduce)").matches)
+    if (!reducedMotion.matches)
       setTimeout(() => requestAnimationFrame(draw), 50);
   }
-  draw(0);
+  draw(performance.now());
 }
+reducedMotion.addEventListener("change", () => {
+  if (reducedMotion.matches) {
+    document
+      .getAnimations()
+      .filter((a) => a.constructor === Animation)
+      .forEach((a) => a.cancel());
+  } else if ($("canvas")) wave();
+});
 render();
 setInterval(() => {
   addHit(Date.now());

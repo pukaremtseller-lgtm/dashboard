@@ -32,7 +32,9 @@ function currentPage() {
   return Math.max(0, routes.indexOf(section));
 }
 let page = currentPage(),
-  tab = Number(sessionStorage.getItem("nrb.tab")) || 0,
+  tab = ["2", "Visual"].includes(sessionStorage.getItem("nrb.tab"))
+    ? "Visual"
+    : "Send items",
   game = "All games",
   ranges = [30, 30, 30],
   users = ["NRB", "Ryzen"],
@@ -561,7 +563,7 @@ function bannerContent(now) {
     }),
     "Platform activity and leaderboard",
     "Manage usernames and script previews",
-    "View your script and online receivers",
+    "Manage auto-join settings and receivers",
     "Search and sort your recent hits",
     "Manage your profile, privacy and access",
   ][page];
@@ -713,7 +715,7 @@ function receiverList(onlineOnly) {
   const rows = onlineOnly
     ? stats.filter((r) => r.online)
     : stats.sort((a, b) => b.value - a.value).slice(0, 10);
-  return `<article id="receivers">
+  return `<article id="${onlineOnly ? "receivers" : "receiver-ranking"}">
     <h3>${icon(onlineOnly ? "Users" : "Trophy")}${onlineOnly ? "Receivers online" : "Receivers leaderboard"} · ${rows.length}</h3>
     ${
       rows
@@ -752,22 +754,27 @@ function receiverDetails(i) {
     <div class="between item">Hits collected<b>${r.count.toLocaleString("en-US")}</b></div>
     <div class="between item">Largest hit<b>${money(r.largest)}</b></div>`);
 }
+function refreshReceivers() {
+  $("#receivers").outerHTML = receiverList(true);
+  $("#receiver-ranking").outerHTML = receiverList(false);
+}
 function setOnline(i, online) {
   if (online) offline.delete(users[i]);
   else offline.add(users[i]);
   sessionStorage.setItem("nrb.offline", JSON.stringify([...offline]));
   dialog.close();
-  $("#receivers").outerHTML = receiverList(page === 3);
+  refreshReceivers();
   toast(
     online
       ? "Receiver enabled"
-      : "Receiver disabled. Enable it in Receive Items.",
+      : "Receiver disabled. Enable it in the leaderboard.",
   );
 }
 function join() {
   return (
     code("Your auto-joiner script", "Demo only × AutoJoiner × " + scriptId) +
-    receiverList(true)
+    receiverList(true) +
+    receiveItems()
   );
 }
 function receiveItems() {
@@ -844,7 +851,7 @@ restoreScripts();
 let initialScripts = JSON.stringify(scriptState());
 function updateBar() {
   const changed =
-    page === 2
+    page === 2 || page === 3
       ? pendingUser !== "" || JSON.stringify(scriptState()) !== initialScripts
       : page === 4
         ? query !== (sessionStorage.getItem("nrb.query") || "")
@@ -893,7 +900,7 @@ main.addEventListener("input", ({ target }) => {
   updateBar();
 });
 function finishEdit(commit) {
-  if (page === 2) {
+  if (page === 2 || page === 3) {
     if (commit) {
       const price = $("#minimum-price");
       if (price && !price.reportValidity()) return;
@@ -929,9 +936,8 @@ function toggle(s, key, on) {
   return `<div class="between item">${s}<input aria-label="${s}" type="checkbox" ${on ? "checked" : ""} onchange="${key}=this.checked;save()"></div>`;
 }
 function scripts() {
-  const tabs = `<article class="tabs">${["Send items", "Receive items", "Visual"].map((s, i) => `<button class="${i === tab ? "active" : ""}" onclick="switchScriptTab(${i})">${s}</button>`).join("")}</article>`;
-  if (tab === 1) return tabs + receiveItems();
-  if (tab === 2) return tabs + visualScripts();
+  const tabs = `<article class="tabs">${["Send items", "Visual"].map((s) => `<button class="${s === tab ? "active" : ""}" onclick="switchScriptTab('${s}')">${s}</button>`).join("")}</article>`;
+  if (tab === "Visual") return tabs + visualScripts();
   return (
     tabs +
     `<div class="between"><h3>Game</h3>${gameFilter(false)}</div>
@@ -1277,6 +1283,18 @@ if (
     root.pathname + routes[page] + "/" + location.search + location.hash,
   );
 }
+// Restore sessions that were last viewing Receive Items.
+if (sessionStorage.getItem("nrb.tab") === "1") {
+  sessionStorage.removeItem("nrb.tab");
+  if (page === 2) {
+    page = routes.indexOf("autojoiner");
+    history.replaceState(
+      null,
+      "",
+      root.pathname + routes[page] + "/" + location.search + location.hash,
+    );
+  }
+}
 history.replaceState({ nrbIndex: historyIndex }, "");
 // A popstate event arrives after the URL changes. Restore the edited entry
 // before asking, so closing the dialog preserves both the URL and the forward history.
@@ -1324,7 +1342,5 @@ setInterval(() => {
     }
   }
   if (page === 4) $("#results").innerHTML = historyList();
-  if (page === 3 || (page === 2 && tab === 1)) {
-    $("#receivers").outerHTML = receiverList(page === 3);
-  }
+  if (page === 3) refreshReceivers();
 }, 30000);

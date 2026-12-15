@@ -760,6 +760,9 @@ article > .between {
   overflow-wrap: anywhere;
 }
 .tabs button {
+  flex-basis: 0;
+  min-width: 0;
+  align-self: stretch;
   background: var(--bg);
   color: var(--muted);
   font-weight: 600;

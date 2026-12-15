@@ -1204,7 +1204,8 @@ dialog p {
   color: var(--muted);
   margin-bottom: 22px;
 }
-dialog .confirm {
+dialog .confirm,
+.edit-bar .confirm {
   background: var(--text);
   color: var(--bg);
 }
@@ -1441,7 +1442,8 @@ body.light {
   background: transparent;
   color: var(--muted);
 }
-.light dialog .confirm {
+.light dialog .confirm,
+.light .edit-bar .confirm {
   background: var(--violet);
   color: white;
 }
@@ -1548,40 +1550,5 @@ main input {
   }
   .edit-bar button {
     flex: 1;
-  }
-}
-
-/* Shared actions for pending edits and the navigation prompt. */
-:is(.edit-bar, dialog .right:has([data-discard])) button {
-  --action: var(--sky);
-  color: var(--action);
-  background: color-mix(in srgb, var(--action) 10%, var(--card));
-  border-color: color-mix(in srgb, var(--action) 36%, var(--card));
-  font-weight: 650;
-}
-dialog .right button[data-discard] {
-  --action: #ff858b;
-}
-.light dialog .right button[data-discard] {
-  --action: #b31c33;
-}
-.edit-bar:not([hidden]) button:last-child,
-dialog .right:has([data-discard]) button.confirm {
-  --action: var(--lime);
-  background: var(--action);
-  border-color: var(--action);
-  color: var(--card);
-}
-:is(.edit-bar, dialog .right:has([data-discard])) button:is(:hover, :focus-visible) {
-  border-color: var(--action);
-  box-shadow: 0 3px 14px color-mix(in srgb, var(--action) 22%, transparent);
-}
-@media (max-width: 380px) {
-  dialog .right:has([data-discard]) {
-    gap: 8px;
-  }
-  dialog .right:has([data-discard]) button {
-    flex: 1 1 auto;
-    padding-inline: 6px;
   }
 }

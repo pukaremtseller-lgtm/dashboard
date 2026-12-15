@@ -573,7 +573,7 @@ const edits = document.createElement("div");
 edits.className = "edit-bar";
 edits.hidden = true;
 edits.innerHTML =
-  '<span role="status">You have unsaved changes.</span><button onclick="finishEdit(false)">Cancel</button><button onclick="finishEdit(true)">Save</button>';
+  '<span role="status">You have unsaved changes.</span><button data-discard onclick="finishEdit(false)">Discard</button><button class="confirm" onclick="finishEdit(true)">Save</button>';
 document.body.append(edits);
 
 function scriptState() {
@@ -612,7 +612,6 @@ function guardChanges(proceed) {
   modal(`<h2>Unsaved changes</h2>
     <p>Save your changes before leaving this tab?</p>
     <div class="right">
-      <button autofocus onclick="dialog.close()">Stay</button>
       <button data-discard>Discard</button>
       <button class="confirm">Save</button>
     </div>`);
@@ -1013,7 +1012,7 @@ if (
 }
 history.replaceState({ nrbIndex: historyIndex }, "");
 // A popstate event arrives after the URL changes. Restore the edited entry
-// before asking, so Stay preserves both the URL and the forward history.
+// before asking, so closing the dialog preserves both the URL and the forward history.
 let pendingTraversal = 0;
 window.addEventListener("popstate", (event) => {
   const next = event.state?.nrbIndex ?? 0;

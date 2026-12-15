@@ -677,39 +677,166 @@ function render() {
   document
     .querySelectorAll("[data-field]")
     .forEach((x) => (x.value = drafts[x.dataset.field] || ""));
-  wave();
+  animateBanner();
   animateScreen();
 }
-let waveGeneration = 0;
-function wave() {
-  const generation = ++waveGeneration;
+function homeWave(ctx, t) {
+  for (let j = 0; j < 52; j++) {
+    ctx.beginPath();
+    for (let x = 0; x <= 1800; x += 8) {
+      let y =
+        175 +
+        Math.sin(x / 170 + j * 0.034 + t / 3800) * 77 +
+        Math.cos(x / 99 + j * 0.047 - t / 2900) * 28 +
+        (j - 26) * 3;
+      ctx.lineTo(x, y);
+    }
+    ctx.strokeStyle =
+      j % 8 === 0 ? "rgba(172,172,172,.6)" : "rgba(128,128,128,.42)";
+    ctx.lineWidth = j % 8 === 0 ? 2 : 1;
+    ctx.stroke();
+  }
+  for (let j = 1; j < 330; j++) {
+    ctx.fillStyle =
+      "rgba(230,230,230," + (0.55 + 0.45 * Math.sin(j + t / 500)) + ")";
+    ctx.fillRect((j * 643) % 1800, (j * j * 197) % 300, j % 4, j % 4);
+  }
+}
+function sectionScene(ctx, width, time, accent) {
+  const t = time / 1000,
+    tau = Math.PI * 2;
+  ctx.fillStyle = ctx.strokeStyle = accent;
+  ctx.lineWidth = 1.6;
+  const dot = (x, y, r, a) => {
+    ctx.globalAlpha = a;
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, tau);
+    ctx.fill();
+  };
+  const line = (x, y, u, v, a) => {
+    ctx.globalAlpha = a;
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.lineTo(u, v);
+    ctx.stroke();
+  };
+  const cx = width * 0.74;
+  switch (routes[page]) {
+    case "global-statistics": {
+      // Rotating latitude and longitude samples, projected with an axial tilt.
+      ctx.translate(cx, 177);
+      ctx.rotate(-0.32);
+      for (let j = -15; j <= 15; j++) {
+        const lat = j * 0.1,
+          r = 194 * Math.cos(lat);
+        const count = Math.round(r * 0.52);
+        for (let i = 0; i < count; i++) {
+          const angle = t * 0.19 + (tau * i) / count;
+          const z = Math.cos(angle);
+          dot(
+            r * Math.sin(angle),
+            194 * Math.sin(lat),
+            2 + 0.65 * z,
+            0.32 + 0.25 * z,
+          );
+        }
+      }
+      break;
+    }
+    case "scripts": {
+      // Token lines scroll at a constant speed and loop outside the frame.
+      ctx.translate(width * 0.46, 0);
+      ctx.transform(1, -0.09, -0.18, 1, 0, 0);
+      const rows = Math.ceil((400 + width * 0.06) / 25);
+      for (let i = 0; i < rows; i++) {
+        const y =
+          ((i * 25 - ((t * 18) % (rows * 25)) + rows * 25) % (rows * 25)) - 32;
+        let x = 25 * (i % 4);
+        for (let k = 0; k < 8; k++) {
+          const length = 20 + ((i * 37 + k * 53) % 103);
+          ctx.globalAlpha = 0.12 + 0.09 * ((i + k) % 4);
+          ctx.beginPath();
+          ctx.roundRect(x, y, length, 8, 4);
+          ctx.fill();
+          x += length + 12;
+        }
+        if (i % 3 === 0) dot(x, y + 4, 4, 0.65 + 0.34 * Math.sin(4 * t));
+      }
+      break;
+    }
+    case "autojoiner": {
+      const nodes = Array.from({ length: Math.ceil(width / 30) }, (_, i) => [
+        ((i * 0.618) % 1) * width + 36 * Math.sin(i + t * 0.42),
+        150 + 134 * Math.sin(i * 12.23 + t * 0.28),
+      ]);
+      nodes.forEach(([x, y], i) => {
+        for (let j = 0; j < i; j++) {
+          const [u, v] = nodes[j],
+            d = Math.hypot(u - x, v - y);
+          if (d < 192) line(x, y, u, v, 0.46 * (1 - d / 192));
+        }
+        dot(x, y, 10, 0.08);
+        dot(x, y, 3.8, 0.65 + 0.3 * Math.sin(i + t));
+      });
+      break;
+    }
+    case "history": {
+      const spacing = 36,
+        offset = t * 34;
+      line(0, 200, width, 200, 0.42);
+      for (
+        let i = Math.floor(offset / spacing);
+        i * spacing - offset < width + spacing;
+        i++
+      ) {
+        const x = i * spacing - offset;
+        const major = i % 4 === 0;
+        line(x, 200, x, major ? 233 : 213, 0.43);
+        if (!major) continue;
+        const y = 44 + 90 * (0.5 + 0.5 * Math.sin(i * 4));
+        line(x, y, x, 200, 0.44);
+        dot(x, y, 6, 0.86);
+        dot(x, y, 14 + 4 * Math.sin(i + t * 2), 0.12);
+        dot(x, 200, 4, 0.75);
+      }
+      break;
+    }
+    case "settings": {
+      ctx.translate(cx, 150);
+      for (let i = 1; i <= 9; i++) {
+        const r = 28 * i,
+          phase = (t * (i % 2 ? 1 : -1) * 0.65) / i + i * 2;
+        ctx.globalAlpha = 0.42;
+        ctx.lineWidth = i % 3 === 0 ? 6 : 2;
+        ctx.setLineDash(i % 3 === 0 ? [2, 8] : []);
+        ctx.beginPath();
+        ctx.arc(0, 0, r, phase, phase + tau * 0.84);
+        ctx.stroke();
+        dot(r * Math.cos(phase), r * Math.sin(phase), 4, 0.87);
+      }
+    }
+  }
+}
+let bannerGeneration = 0;
+function animateBanner() {
+  const generation = ++bannerGeneration;
   const canvas = $("canvas"),
     ctx = canvas.getContext("2d");
+  const accent = getComputedStyle(canvas).getPropertyValue("--accent").trim();
   canvas.width = 1800;
   canvas.height = 300;
   function draw(t) {
-    if (!canvas.isConnected || generation !== waveGeneration) return;
-    ctx.clearRect(0, 0, 1800, 300);
-    for (let j = 0; j < 52; j++) {
-      ctx.beginPath();
-      for (let x = 0; x <= 1800; x += 8) {
-        let y =
-          175 +
-          Math.sin(x / (170 + page * 12) + j * 0.034 + t / 3800) * 77 +
-          Math.cos(x / 99 + j * 0.047 - t / 2900) * 28 +
-          (j - 26) * 3;
-        ctx.lineTo(x, y);
-      }
-      ctx.strokeStyle =
-        j % 8 === 0 ? "rgba(172,172,172,.6)" : "rgba(128,128,128,.42)";
-      ctx.lineWidth = j % 8 === 0 ? 2 : 1;
-      ctx.stroke();
-    }
-    for (let j = 1; j < 330; j++) {
-      ctx.fillStyle =
-        "rgba(230,230,230," + (0.55 + 0.45 * Math.sin(j + t / 500)) + ")";
-      ctx.fillRect((j * 643) % 1800, (j * j * 197) % 300, j % 4, j % 4);
-    }
+    if (!canvas.isConnected || generation !== bannerGeneration) return;
+    const width =
+      page === 0
+        ? 1800
+        : Math.round((300 * canvas.clientWidth) / (canvas.clientHeight || 1));
+    if (canvas.width !== width) canvas.width = width;
+    ctx.clearRect(0, 0, width, 300);
+    ctx.save();
+    if (page === 0) homeWave(ctx, t);
+    else sectionScene(ctx, width, t, accent);
+    ctx.restore();
     if (!reducedMotion.matches)
       setTimeout(() => requestAnimationFrame(draw), 50);
   }
@@ -721,7 +848,7 @@ reducedMotion.addEventListener("change", () => {
       .getAnimations()
       .filter((a) => a.constructor === Animation)
       .forEach((a) => a.cancel());
-  } else if ($("canvas")) wave();
+  } else if ($("canvas")) animateBanner();
 });
 if (
   location.pathname === root.pathname ||

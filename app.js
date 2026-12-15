@@ -1080,14 +1080,14 @@ function toggleTheme() {
 main.insertAdjacentHTML("afterend", `
   <footer>
     <img src="assets/nrb-light.svg" alt="NRB" width="56" height="27">
-    <nav aria-label="Social links">
-      <a href="https://telegram.org/" target="_blank" rel="noopener noreferrer">
+    <div>
+      <span>
         <img src="assets/telegram.svg" alt="" width="20" height="20">Telegram
-      </a>
-      <a href="https://discord.com/" target="_blank" rel="noopener noreferrer">
+      </span>
+      <span>
         <img src="assets/discord.svg" alt="" width="20" height="20">Discord
-      </a>
-    </nav>
+      </span>
+    </div>
   </footer>`);
 
 const accountPanel = document.createElement("section");

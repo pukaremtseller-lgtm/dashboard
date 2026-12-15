@@ -669,23 +669,39 @@ code {
   filter: blur(7px);
   user-select: none;
 }
-.secret:not(.open):before {
+.item + label:has(input[data-field]) {
+  display: block;
+  margin-top: 18px;
+}
+.secret:not(.open) {
+  background-image: radial-gradient(ellipse, #54ac8933, transparent 74%);
+}
+.secret:not(.open)::before,
+.secret:not(.open)::after {
   content: "";
   position: absolute;
-  inset: -40%;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.55;
   background:
-    radial-gradient(#cbf7e6 1px, transparent 1.6px) 0 0/23px 31px,
-    radial-gradient(#54ac89 1px, transparent 2px) 0 0/17px 19px,
-    radial-gradient(ellipse, #54ac8966, transparent 62%);
-  animation: glow 4s infinite alternate;
+    radial-gradient(circle at 21% 36%, var(--mint) 1px, transparent 1.7px) 0 0/71px 53px,
+    radial-gradient(circle at 78% 79%, var(--green) 0.6px, transparent 1.3px) 0 0/37px 43px,
+    radial-gradient(circle at 43% 16%, var(--mint) 1px, transparent 2px) 0 0/97px 61px;
+  animation: twinkle 4.7s ease-in-out infinite;
 }
-@keyframes glow {
-  to {
-    opacity: 0.42;
-    transform: rotate(5deg) translateX(25px);
-  }
+.secret:not(.open)::after {
+  background-position: 23px 15px, 17px 7px, 9px 24px;
+  background-size: 41px 39px, 83px 47px, 131px 73px;
+  animation-duration: 6.1s;
+  animation-delay: -3s;
+}
+@keyframes twinkle {
+  0%, 100% { opacity: 0.24; }
+  45% { opacity: 0.92; }
+  75% { opacity: 0.46; }
 }
 .secret button {
+  z-index: 1;
   position: absolute;
   border-radius: 40px;
 }

@@ -489,6 +489,32 @@ let limit = 50;
 function historyPage() {
   return `<article><div class="between"><input id="query" placeholder="Search hit ID, username, user ID or HWID" oninput="query=this.value;results.innerHTML=historyList()">${select(["Newest", "Oldest", "Price descending", "Price ascending"], sort, "sort=this.selectedIndex;render()")}</div><div id="results">${historyList()}</div><button onclick="limit+=50;results.innerHTML=historyList()">Show more</button></article>`;
 }
+function addSparkles(block) {
+  const count = Math.min(
+    150,
+    Math.ceil((block.clientWidth * block.clientHeight) / 800),
+  );
+  const layer = document.createElement("div");
+  layer.className = "sparkles";
+  layer.setAttribute("aria-hidden", "true");
+  for (let i = 0; i < count; i++) {
+    const dot = document.createElement("i");
+    const size = 2 + Math.random();
+    dot.style.width = dot.style.height = size + "px";
+    dot.style.left = Math.random() * 100 + "%";
+    dot.style.top = Math.random() * 100 + "%";
+    dot.style.animationDuration =
+      6 + Math.random() * 6 + "s, " + (2 + Math.random() * 3) + "s";
+    dot.style.animationDelay = -Math.random() * 12 + "s";
+    for (const step of ["a", "b", "c"]) {
+      const x = Math.random() * 76 - 38;
+      const y = Math.random() * 46 - 23;
+      dot.style.setProperty("--" + step, `translate(${x}px, ${y}px)`);
+    }
+    layer.append(dot);
+  }
+  block.append(layer);
+}
 function code(title, content) {
   return `<article><div class="between"><h3>${icon("CodeXml")}${title}</h3>${button("Copy", "copyDemo(this)", "Copy")}</div><div class="secret"><code>${content}</code><button onclick="this.parentElement.classList.add('open');this.remove()">${icon("Eye")}Click to view</button></div></article>`;
 }
@@ -675,6 +701,7 @@ function render() {
   document
     .querySelectorAll("[data-field]")
     .forEach((x) => (x.value = drafts[x.dataset.field] || ""));
+  main.querySelectorAll(".secret:not(.open)").forEach(addSparkles);
   animateBanner();
   animateScreen();
 }

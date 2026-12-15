@@ -832,64 +832,44 @@ code {
     transparent 74%
   );
 }
-.secret:not(.open)::before,
-.secret:not(.open)::after {
-  content: "";
+.sparkles {
   position: absolute;
   inset: 0;
   pointer-events: none;
-  opacity: 0.55;
-  background:
-    radial-gradient(circle at 21% 36%, var(--highlight) 1px, transparent 1.7px)
-      0 0/71px 53px,
-    radial-gradient(circle at 78% 79%, var(--positive) 0.6px, transparent 1.3px)
-      0 0/37px 43px,
-    radial-gradient(circle at 43% 16%, var(--highlight) 1px, transparent 2px) 0
-      0/97px 61px;
-  animation:
-    twinkle 4.7s ease-in-out infinite,
-    drift 9s linear infinite;
+  color: var(--accent);
 }
-.secret:not(.open)::after {
-  background-position:
-    23px 15px,
-    17px 7px,
-    9px 24px;
-  background-size:
-    41px 39px,
-    83px 47px,
-    131px 73px;
-  animation:
-    twinkle 6.1s ease-in-out -3s infinite,
-    float-up 12s linear -5s infinite;
+.secret.open .sparkles {
+  display: none;
 }
-/* Move each particle layer by whole tile widths and heights for a seamless loop. */
+.sparkles i {
+  position: absolute;
+  border-radius: 50%;
+  background: currentColor;
+  box-shadow: 0 0 5px currentColor;
+  opacity: 0.6;
+  animation:
+    drift ease-in-out infinite,
+    twinkle ease-in-out infinite;
+}
 @keyframes drift {
-  to {
-    background-position:
-      71px -53px,
-      -37px -86px,
-      97px 61px;
+  0%,
+  100% {
+    transform: var(--a);
   }
-}
-@keyframes float-up {
-  to {
-    background-position:
-      -59px -24px,
-      100px -87px,
-      -122px -49px;
+  33% {
+    transform: var(--b);
+  }
+  67% {
+    transform: var(--c);
   }
 }
 @keyframes twinkle {
   0%,
   100% {
-    opacity: 0.24;
+    opacity: 0.16;
   }
-  45% {
-    opacity: 0.92;
-  }
-  75% {
-    opacity: 0.46;
+  50% {
+    opacity: 0.94;
   }
 }
 .secret button {

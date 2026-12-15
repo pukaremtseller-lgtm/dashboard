@@ -1640,3 +1640,20 @@ header .menu {
     padding: 1px;
   }
 }
+.secret code {
+  white-space: pre-wrap;
+  line-height: 1.6;
+}
+.lua-comment {
+  color: var(--muted);
+}
+.lua-builtin {
+  color: var(--sky);
+  font-weight: 600;
+}
+.lua-punctuation {
+  color: var(--amber);
+}
+.lua-string {
+  color: var(--aqua);
+}

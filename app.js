@@ -66,7 +66,7 @@ function go(i, navigatingBack = false) {
       new URL(routes[i] + "/", root),
     );
   }
-  document.title = "NRB • " + pages[i];
+  document.title = "NRB × " + pages[i];
   $("output").replaceChildren();
   page = i;
   sessionStorage.setItem("nrb.section", routes[i]);
@@ -352,12 +352,13 @@ function zoomChart(i, factor, anchor) {
   const next = Math.min(total, Math.max(3, Math.round(size * factor)));
   if (next === size) return;
   const focus = anchor ?? slider.valueAsNumber / (size - 1);
+  const selected = start + Math.round(focus * (size - 1));
   const offset = Math.max(
     0,
-    Math.min(total - next, Math.round(start + (size - next) * focus)),
+    Math.min(total - next, selected - Math.round(focus * (next - 1))),
   );
   chartWindows[i] = { start: offset, size: next };
-  refreshChart(panel, i, Math.round(start + focus * (size - 1)) - offset);
+  refreshChart(panel, i, selected - offset);
 }
 function refreshChart(panel, i, selection) {
   const template = document.createElement("template");
@@ -385,6 +386,50 @@ function panChart(input, i) {
   const panel = input.closest(".chart");
   refreshChart(panel, i, panel.querySelector(".graph input").value);
 }
+
+// Accumulate small trackpad deltas without rebuilding the plot for every pixel.
+let wheelGesture;
+main.addEventListener(
+  "wheel",
+  (event) => {
+    const graph = event.target.closest(".graph");
+    if (!graph || !event.deltaY || event.ctrlKey || event.metaKey || pinch)
+      return;
+    const panel = graph.closest(".chart");
+    const size = Number(graph.querySelector("input").max) + 1;
+    const direction = Math.sign(event.deltaY);
+    if (direction > 0 ? size >= Number(panel.dataset.total) : size <= 3) return;
+    event.preventDefault();
+    if (
+      wheelGesture?.panel !== panel ||
+      wheelGesture.direction !== direction ||
+      event.timeStamp - wheelGesture.time > 180
+    ) {
+      wheelGesture = { panel, direction, distance: 0 };
+    }
+    wheelGesture.time = event.timeStamp;
+    const unit =
+      event.deltaMode === 1
+        ? 20
+        : event.deltaMode === 2
+          ? graph.clientHeight
+          : 1;
+    wheelGesture.distance += Math.abs(event.deltaY) * unit;
+    if (wheelGesture.distance < 40) return;
+    wheelGesture.distance = 0;
+    const rect = graph.getBoundingClientRect();
+    const anchor = Math.max(
+      0,
+      Math.min(1, (event.clientX - rect.left) / rect.width),
+    );
+    zoomChart(
+      Number(panel.dataset.chart),
+      direction > 0 ? 1.5 : 1 / 1.5,
+      anchor,
+    );
+  },
+  { passive: false },
+);
 
 // Keep the chart under the fingers stable until the pinch finishes.
 let pinch;
@@ -754,8 +799,22 @@ function addSparkles(block) {
   }
   block.append(layer);
 }
-function code(title, content) {
-  return `<article><div class="between"><h3>${icon("CodeXml")}${title}</h3>${button("Copy", "copyDemo(this)", "Copy")}</div><div class="secret"><code>${content}</code><button onclick="this.parentElement.classList.add('open');this.remove()">${icon("Eye")}Click to view</button></div></article>`;
+// Render the Lua example as tokens, keeping the copied demo commented out.
+function code(title, description) {
+  const snippet = document.createElement("code");
+  for (const [type, text] of [
+    ["comment", "-- "],
+    ["builtin", "loadstring"],
+    ["punctuation", "("],
+    ["string", JSON.stringify(description)],
+    ["punctuation", ")"],
+  ]) {
+    const token = document.createElement("span");
+    token.className = "lua-" + type;
+    token.textContent = text;
+    snippet.append(token);
+  }
+  return `<article><div class="between"><h3>${icon("CodeXml")}${title}</h3>${button("Copy", "copyDemo(this)", "Copy")}</div><div class="secret">${snippet.outerHTML}<button onclick="this.parentElement.classList.add('open');this.remove()">${icon("Eye")}Click to view</button></div></article>`;
 }
 async function copyDemo(el) {
   try {
@@ -769,10 +828,7 @@ async function copyDemo(el) {
 }
 function join() {
   return (
-    code(
-      "Your auto-joiner script",
-      '-- loadstring("Demo only • AutoJoiner • ' + scriptId + '")',
-    ) +
+    code("Your auto-joiner script", "Demo only × AutoJoiner × " + scriptId) +
     `<article><h3>${icon("Users")}Receivers online · ${users.length}</h3>${users
       .map((u, i) => {
         let a = hits.filter((h, j) => j % users.length === i);
@@ -914,8 +970,8 @@ function scripts() {
       : `
 <article><h3>Usernames · ${users.length}/10</h3>${users.map((u, i) => `<div class="between item"><div class="row">${avatar(i)}${u}</div>${button("X", "users.splice(" + i + ",1);render()")}</div>`).join("")}<div class="row"><input id="user" maxlength="20" placeholder="Roblox username" onkeydown="if(event.key==='Enter')addUser()">${button("Plus", "addUser()", "Add")}</div></article>
 ${tab === 0 ? `<article><h3>Discord notifications</h3>${toggle("Webhook Splitting", "split", split)}${(split ? ["Big Hits Webhook", "Small Hits Webhook", "Logs Webhook"] : ["Webhook"]).map((s) => field(s, "https://discord.com/api/webhooks/…")).join("")}</article>` : ""}
-${code(tab ? "Visual script" : "Script", '-- loadstring("MM2 • Preview only")')}
-<article><div class="between"><h3>Additional Script</h3>${select(["None", "MM2 Halloween Farm", "Custom"], ["None", "MM2 Halloween Farm", "Custom"].indexOf(extra), "extra=this.value;render()")}</div>${extra === "Custom" ? field("Raw script link", "https://example.com/demo.lua") : ""}</article>${extra === "None" ? "" : code(extra, "-- " + extra + " • Preview only")}`)
+${code(tab ? "Visual script" : "Script", "MM2 × Preview only")}
+<article><div class="between"><h3>Additional Script</h3>${select(["None", "MM2 Halloween Farm", "Custom"], ["None", "MM2 Halloween Farm", "Custom"].indexOf(extra), "extra=this.value;render()")}</div>${extra === "Custom" ? field("Raw script link", "https://example.com/demo.lua") : ""}</article>${extra === "None" ? "" : code(extra, extra + " × Preview only")}`)
   );
 }
 function settings() {
@@ -1028,7 +1084,7 @@ function render() {
   const logo = profile.light ? "assets/nrb-light.svg" : "assets/nrb.svg";
   if (!sidebar.childElementCount)
     sidebar.innerHTML =
-      `<div class="brand"><img src="assets/nrb-light.svg" alt="NRB"><span><i aria-hidden="true">•</i> Dashboard</span></div>` +
+      `<div class="brand"><img src="assets/nrb-light.svg" alt="NRB"><span><i aria-hidden="true">×</i> Dashboard</span></div>` +
       pages
         .map(
           (p, i) =>

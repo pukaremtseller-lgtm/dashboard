@@ -293,12 +293,7 @@ function line(values, id, mini = false) {
   });
   return `<svg class="${mini ? "spark" : "plot"}" viewBox="0 -5 ${w} ${h + 6}" preserveAspectRatio="none"><defs><linearGradient id="g${id}" x2="0" y2="1"><stop stop-color="currentColor" stop-opacity=".38"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/></linearGradient></defs><path d="${d} L${w} ${h} H0Z" fill="url(#g${id})"/><path d="${d}" stroke="currentColor" stroke-width="${mini ? 2 : 3}" fill="none"/>${mini ? "" : `<circle cx="${pts.at(-1)[0]}" cy="${pts.at(-1)[1]}" r="5" fill="currentColor" stroke="white" stroke-width="2"/>`}</svg>`;
 }
-const colors = [
-  "var(--highlight)",
-  "var(--positive)",
-  "var(--highlight)",
-  "var(--positive)",
-];
+const colors = ["var(--violet)", "var(--amber)", "var(--sky)", "var(--rose)"];
 function stats(global = false) {
   let m = global ? 84 : 1;
   let metrics = (a) => [
@@ -359,7 +354,7 @@ function chart(i) {
       notation: "compact",
       maximumFractionDigits: 1,
     });
-  return `<article class="chart">
+  return `<article class="chart" style="--accent:${colors[i - 1]}">
  <h3>${title}</h3>
  <div class="periods">${[7, 30, 90, "Custom"].map((n, k) => `<button aria-pressed="${k === 3 ? Array.isArray(ranges[i]) : ranges[i] === n}" onclick="changeRange(${i},${k})">${k === 3 ? n : n + " days"}</button>`).join("")}</div>
  <div class="graph" style="--x:${x(last)}%;--y:${y(values[last])}%">
@@ -609,6 +604,7 @@ function toggleTheme() {
 
 function render() {
   document.body.classList.toggle("light", !!profile.light);
+  document.body.dataset.section = routes[page];
   const sidebar = $("aside");
   const logo = profile.light ? "assets/nrb-light.svg" : "assets/nrb.svg";
   if (!sidebar.childElementCount)

@@ -121,11 +121,22 @@ function preview(days) {
       );
     })
     .join("");
-  if (!reduce.matches)
+  if (!reduce.matches) {
+    document.querySelectorAll(".metrics strong, .dates").forEach((el) => {
+      el.getAnimations().forEach((animation) => animation.cancel());
+      el.animate(
+        [
+          { filter: "blur(5px)", opacity: 0.2 },
+          { filter: "blur(0)", opacity: 1 },
+        ],
+        { duration: 240, easing: "ease-out" },
+      );
+    });
     $(".plot").animate(
       [{ clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0)" }],
       { duration: 480, easing: "ease-out" },
     );
+  }
 }
 if (!form) {
   document
@@ -135,44 +146,115 @@ if (!form) {
 } else {
   const nameInput = $("#nickname"),
     pin = $("#pin"),
+    access = $("#access-token"),
     alertBox = $("[role=alert]");
-  let register, code;
+  let register, byToken, code;
   function showForm() {
     register = location.hash === "#register";
+    byToken = location.hash === "#token";
     document.title = (register ? "Register" : "Sign in") + " — NRB";
     $("h1").textContent = register ? "Create a profile" : "Welcome back";
     $("#info").textContent = register
-      ? "Choose a demo username. This updates the single local profile in this browser."
-      : "Enter the demo code shown below to open this browser’s local profile.";
-    $("form button span").textContent = register ? "Register" : "Sign in";
+      ? "Create a local demo profile in this browser using the code below."
+      : byToken
+        ? "Use only the NRB demo token created in Settings on this browser."
+        : demoSession.registered
+          ? "Enter the demo code shown below to open your local profile."
+          : "Register a demo profile in this browser before signing in.";
+    const needsProfile = !register && !byToken && !demoSession.registered;
+    $("form button span").textContent = needsProfile
+      ? "Go to registration"
+      : register
+        ? "Register"
+        : "Sign in";
     document.querySelectorAll(".switch a").forEach((a) => {
       if (a.hash === (register ? "#register" : "#login"))
         a.setAttribute("aria-current", "page");
       else a.removeAttribute("aria-current");
     });
-    nameInput.value = register ? "" : profile.Nickname || "nullstrix";
+    $(".method").hidden = register;
+    $(".method").href = byToken ? "#login" : "#token";
+    $(".method").textContent = byToken
+      ? "Use demo code instead"
+      : "Sign in with Access Token";
+    $("#standard").hidden =
+      pin.disabled =
+      nameInput.disabled =
+        byToken || needsProfile;
+    $("#token-fields").hidden = access.disabled = !byToken;
+    nameInput.value =
+      register || !demoSession.registered
+        ? ""
+        : JSON.parse(localStorage.nova || "{}").Nickname || "";
     nameInput.readOnly = !register;
     code = String(Math.floor(1000 + Math.random() * 9000));
     $("label b").textContent = code;
-    pin.value = "";
-    alertBox.textContent = "";
+    access.value = pin.value = alertBox.textContent = "";
   }
-  window.addEventListener("hashchange", showForm);
+  window.addEventListener("hashchange", () => {
+    showForm();
+    if (reduce.matches) return;
+    document.querySelectorAll(".panel > :not(.switch)").forEach((el, i) => {
+      el.getAnimations().forEach((animation) => animation.cancel());
+      el.animate(
+        [
+          { opacity: 0, filter: "blur(7px)", transform: "translateY(6px)" },
+          { opacity: 1, filter: "blur(0px)", transform: "none" },
+        ],
+        { duration: 245, delay: i * 20, fill: "backwards", easing: "ease-out" },
+      );
+    });
+  });
+  window.addEventListener("pageshow", showForm);
   showForm();
-  form.onsubmit = (e) => {
+  form.onsubmit = async (e) => {
     e.preventDefault();
-    if (pin.value !== code) {
+    if (!register && !demoSession.registered) {
+      location.hash = "register";
+      return;
+    }
+    if (byToken) {
+      const value = access.value.trim();
+      if (
+        !/^demo-[a-f0-9-]{36}$/.test(value) ||
+        (await demoSession.digest(value)) !==
+          localStorage.getItem("nrb.tokenHash")
+      ) {
+        alertBox.textContent =
+          "Invalid demo token. Use the latest token from Settings.";
+        access.select();
+        return;
+      }
+      access.value = "";
+    } else if (pin.value !== code) {
       alertBox.textContent = "The demo code doesn’t match. Try again.";
       pin.select();
       return;
     }
     if (register) {
+      if (demoSession.registered) {
+        alertBox.textContent =
+          "A profile already exists in this browser. Choose Sign in.";
+        return;
+      }
       const current = JSON.parse(localStorage.nova || "{}");
       localStorage.nova = JSON.stringify({
         ...current,
         Nickname: nameInput.value,
       });
+      localStorage.setItem("nrb.registration", crypto.randomUUID());
     }
-    location.assign("../home/");
+    demoSession.start();
+    if (!reduce.matches) {
+      const exit = $(".panel").animate(
+        [
+          { opacity: 1, filter: "blur(0px)", transform: "none" },
+          { opacity: 0, filter: "blur(8px)", transform: "scale(.97)" },
+        ],
+        { duration: 200, easing: "ease-in", fill: "forwards" },
+      );
+      await exit.finished.catch(() => {});
+    }
+    location.replace("../home/");
   };
 }

@@ -5,8 +5,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Sign in — NRB</title>
     <link rel="icon" href="../assets/nrb.svg" />
-    <link rel="stylesheet" href="../site.css" />
-    <script defer src="../site.js"></script>
+    <link rel="stylesheet" href="../site.css?v=access-1" />
+    <script defer src="../session.js?v=access-1"></script>
+    <script defer src="../site.js?v=access-1"></script>
   </head>
   <body class="auth">
     <header>
@@ -27,32 +28,46 @@
         <h1></h1>
         <p id="info"></p>
         <form autocomplete="off">
-          <label for="nickname">Username</label>
-          <input
-            id="nickname"
-            autocomplete="off"
-            placeholder="Your demo name"
-            maxlength="20"
-            pattern="[A-Za-z0-9_]{1,20}"
-            title="Use letters, numbers or underscores"
-            required
-          />
-          <label for="pin">Demo code <b></b></label>
-          <input
-            id="pin"
-            inputmode="numeric"
-            placeholder="Enter the code above"
-            maxlength="4"
-            pattern="[0-9]{4}"
-            required
-          />
+          <div id="standard">
+            <label for="nickname">Username</label>
+            <input
+              id="nickname"
+              autocomplete="off"
+              placeholder="Your demo name"
+              maxlength="20"
+              pattern="[A-Za-z0-9_]{1,20}"
+              title="Use letters, numbers or underscores"
+              required
+            />
+            <label for="pin">Demo code <b></b></label>
+            <input
+              id="pin"
+              inputmode="numeric"
+              placeholder="Enter the code above"
+              maxlength="4"
+              pattern="[0-9]{4}"
+              required
+            />
+          </div>
+          <div id="token-fields" hidden>
+            <label for="access-token">Access Token</label>
+            <input
+              id="access-token"
+              type="password"
+              maxlength="41"
+              autocomplete="off"
+              placeholder="demo-…"
+              required
+              disabled
+            />
+          </div>
           <p role="alert"></p>
           <button class="btn" type="submit">
             <span></span
             ><svg><use href="../assets/icons.svg#ArrowRight" /></svg>
           </button>
         </form>
-        <a class="skip" href="../home/">Explore without signing in</a>
+        <a class="method" href="#token">Sign in with Access Token</a>
       </section>
     </main>
   </body>

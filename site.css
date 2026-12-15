@@ -109,7 +109,7 @@ body:not(.light) .logo {
   filter: invert(1);
 }
 footer a:hover,
-.skip:hover {
+.method:hover {
   color: var(--accent);
 }
 .actions {
@@ -370,7 +370,7 @@ form .btn {
   margin-top: 14px;
   color: var(--accent);
 }
-.skip {
+.method:not([hidden]) {
   display: block;
   text-align: center;
   margin-top: 21px;
@@ -562,5 +562,23 @@ em {
       transform: translateY(12px);
       filter: blur(6px);
     }
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .switch a,
+  .ranges button {
+    transition:
+      background 0.22s,
+      color 0.22s,
+      box-shadow 0.22s;
+  }
+  .panel [role="alert"]:not(:empty) {
+    animation: appear 0.24s ease-out;
+  }
+  input {
+    transition: box-shadow 0.2s;
+  }
+  input:focus {
+    box-shadow: 0 0 18px rgba(var(--purple), 0.2);
   }
 }

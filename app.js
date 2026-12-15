@@ -151,13 +151,17 @@ function demoScriptId() {
 function regenerate(kind) {
   const script = kind === "script";
   const label = script ? "AutoJoiner script" : "access token";
-  function replace() {
+  async function replace() {
     if (script) scriptId = demoScriptId();
-    else token = "demo-" + crypto.randomUUID();
+    else {
+      const next = "demo-" + crypto.randomUUID();
+      localStorage.setItem("nrb.tokenHash", await demoSession.digest(next));
+      token = next;
+    }
     render();
     toast(script ? "Script regenerated" : "Access token ready");
   }
-  if (!script && !token) return replace();
+  if (!script && !localStorage.getItem("nrb.tokenHash")) return replace();
   confirmAction(
     "Regenerate " + label,
     "This will replace the current demo " + label + ".",
@@ -682,6 +686,9 @@ function code(title, description) {
     token.textContent = text;
     snippet.append(token);
   }
+  return secretCard(title, snippet);
+}
+function secretCard(title, snippet) {
   return `<article><div class="between"><h3>${icon("CodeXml")}${title}</h3>${button("Copy", "copyDemo(this)", "Copy")}</div><div class="secret">${snippet.outerHTML}<button onclick="this.parentElement.classList.add('open');this.remove()">${icon("Eye")}Click to view</button></div></article>`;
 }
 async function copyDemo(el) {
@@ -957,9 +964,14 @@ ${code("Script", "MM2 × Preview only")}
 <article><div class="between"><h3>Visual Script</h3>${select(["None", "MM2 Halloween Farm", "Custom"], ["None", "MM2 Halloween Farm", "Custom"].indexOf(extra), "extra=this.value;render()")}</div>${extra === "Custom" ? field("Raw script link", "https://example.com/demo.lua") : ""}</article>`
   );
 }
+function tokenPreview() {
+  const snippet = document.createElement("code");
+  snippet.textContent = token;
+  return secretCard("Demo access token", snippet);
+}
 function settings() {
   return `<article><h3>Profile</h3><div class="row"><input aria-label="Nickname" id="nick" maxlength="20" onkeydown="if(event.key==='Enter')finishEdit(true)"></div>${["Discord", "Telegram"].map((s) => `<div class="between item">${s}<button onclick="profile.${s}=!profile.${s};save()">${profile[s] ? "Unlink" : "Link"}</button></div>`).join("")}${toggle("Streamer mode", "profile.stream", profile.stream)}${toggle("Hide in leaderboard", "profile.hide", profile.hide)}</article>
-<article><h3>Access</h3><div class="between item">Access token<button onclick="regenerate('token')">${token ? "Regenerate" : "Create"}</button></div><div class="between item">AutoJoiner script<button onclick="regenerate('script')">Regenerate</button></div></article>${token ? code("Demo token", token) : ""}<article class="actions">${["Log out", "Log out of all devices", "Delete account"].map((s, i) => `<button onclick="endSession(${i})">${s}</button>`).join("")}</article>`;
+<article><h3>Access</h3><div class="between item">Access token<button onclick="regenerate('token')">${localStorage.getItem("nrb.tokenHash") ? "Regenerate" : "Create"}</button></div><div class="between item">AutoJoiner script<button onclick="regenerate('script')">Regenerate</button></div></article>${token ? tokenPreview() : ""}<article class="actions">${["Log out", "Log out of all devices", "Delete account"].map((s, i) => `<button onclick="endSession(${i})">${s}</button>`).join("")}</article>`;
 }
 function endSession(i) {
   confirmAction(
@@ -980,9 +992,8 @@ function endSession(i) {
         ])
           sessionStorage.removeItem(key);
       }
-      modal(
-        '<h2>Session ended</h2><button autofocus onclick="location.assign(root.href)">Back to NRB</button>',
-      );
+      demoSession.end(i);
+      location.replace(root.href);
     },
   );
 }
@@ -1077,7 +1088,9 @@ function toggleTheme() {
   else update();
 }
 
-main.insertAdjacentHTML("afterend", `
+main.insertAdjacentHTML(
+  "afterend",
+  `
   <footer>
     <img src="assets/nrb-light.svg" alt="NRB" width="56" height="27">
     <nav aria-label="Social links">
@@ -1088,7 +1101,8 @@ main.insertAdjacentHTML("afterend", `
         <img src="assets/discord.svg" alt="" width="20" height="20">Discord
       </a>
     </nav>
-  </footer>`);
+  </footer>`,
+);
 
 const accountPanel = document.createElement("section");
 accountPanel.id = "account-panel";
@@ -1120,9 +1134,8 @@ function syncAccountPanel() {
   accountPanel.querySelector(".account-id b").textContent = profile.stream
     ? "Streamer"
     : profile.Nickname;
-  accountPanel.querySelector(".account-id div span").textContent = profile.stream
-    ? "Hidden"
-    : "@" + profile.Nickname;
+  accountPanel.querySelector(".account-id div span").textContent =
+    profile.stream ? "Hidden" : "@" + profile.Nickname;
   accountPanel.querySelectorAll("[data-theme]").forEach((btn) => {
     btn.setAttribute("aria-pressed", btn.dataset.theme === profile.theme);
   });

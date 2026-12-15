@@ -1,1 +1,36 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><rect width="48" height="48" rx="10" fill="#250f19"/><path fill="#ed364b" d="M7 6h13v3h-3v30h3v3H7v-3h3V9H7zm21 0h13v3h-3v30h3v3H28v-3h3V9h-3z"/><path fill="#fff" d="M3 42 27 12l2 3 10-10 4 4-10 10 3 3-3 3-3-3Q16 40 3 42"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="65 100 640 640">
+  <defs>
+    <linearGradient id="grip" x2="0" y2="1">
+      <stop stop-color="#383538"/>
+      <stop offset=".18" stop-color="#1b191c"/>
+      <stop offset=".5" stop-color="#303033"/>
+      <stop offset="1" stop-color="#141417"/>
+    </linearGradient>
+    <linearGradient id="metal">
+      <stop stop-color="#414043"/>
+      <stop offset=".52" stop-color="#48474a"/>
+      <stop offset=".57" stop-color="#303035"/>
+      <stop offset="1" stop-color="#57575b"/>
+    </linearGradient>
+    <linearGradient id="edge" x2="0" y2="1">
+      <stop stop-color="#969599"/>
+      <stop offset=".52" stop-color="#58575a"/>
+      <stop offset=".86" stop-color="#d0cccb"/>
+      <stop offset="1" stop-color="#848386"/>
+    </linearGradient>
+    <linearGradient id="gold">
+      <stop stop-color="#493733"/>
+      <stop offset=".45" stop-color="#d4ba78"/>
+      <stop offset=".8" stop-color="#826b47"/>
+      <stop offset="1" stop-color="#e6d69d"/>
+    </linearGradient>
+  </defs>
+  <rect x="65" y="100" width="640" height="640" rx="48"/>
+  <path fill="url(#grip)" d="M349 151L419 148 407 177 408 314H344L355 178Z"/>
+  <path fill="#f40007" d="M344 478Q263 537 251 610L285 586Q304 538 359 502Z"/>
+  <path fill="url(#metal)" d="M340 324Q363 343 344 373L348 643 342 694Q443 623 439 527L424 369Q408 350 429 324Z"/>
+  <path fill="url(#edge)" d="M406 369H424L439 527Q443 623 342 694L347 653Q418 611 415 524Z"/>
+  <path fill="url(#gold)" d="M323 317Q377 307 436 316V332Q377 325 323 334Z"/>
+  <path fill="#fa0007" d="M258 306L375 211 511 297Q535 380 431 457L426 386Q457 300 406 264L300 348Z"/>
+  <path fill="#fa0007" d="M270 578Q387 496 518 553L467 611Q378 571 251 610Z"/>
+</svg>

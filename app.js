@@ -221,7 +221,7 @@ function period(i, prev = false) {
   to.setDate(to.getDate() + n);
   return { n, from, list: hits.filter((h) => h.time >= from && h.time < to) };
 }
-const mm2Icon = '<img class="game-icon" src="assets/mm2.png" alt="" width="23" height="23">';
+const mm2Icon = '<img class="game-icon" src="assets/mm2.svg?v=2" alt="" width="23" height="23">';
 function select(items, value, action, i = "") {
   const leading = items[value] === "Murder Mystery 2" ? mm2Icon : i ? icon(i) : "";
   return `<label class="select">${leading}${items[value]}${icon("ChevronDown")}<select aria-label="${i || "Chart period"}" onchange="${action}">${items.map((s, k) => `<option ${k == value ? "selected" : ""}>${s}</option>`).join("")}</select></label>`;

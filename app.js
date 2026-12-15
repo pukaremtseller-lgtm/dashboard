@@ -568,9 +568,9 @@ function endSession(i) {
   );
 }
 function notify() {
-  modal(`<h2>Developer updates</h2><div class="source">NRB team · Demo announcements</div>
+  modal(`<h2>Announcements</h2><div class="source">NRB team · Demo</div>
  <section class="update"><span class="tile">${icon("TrendingUp")}</span><div><h4>New interactive charts</h4><p>Choose a time range for each chart. Tap a point to see its date and value.</p></div></section>
- <section class="update"><span class="tile">${icon("Moon")}</span><div><h4>Dark theme updated</h4><p>Try the new graphite palette. Use the sun or moon in the header to switch themes.</p></div></section>`);
+ <section class="update"><span class="tile">${icon("Moon")}</span><div><h4>New light theme</h4><p>Switch between the graphite and light palettes using the sun or moon in the header.</p></div></section>`);
   dialog.classList.add("updates");
   localStorage.setItem("nova.lastUpdate", latestUpdate);
   $(".bell").classList.remove("unread");
@@ -650,7 +650,7 @@ function render() {
   const logo = profile.light ? "assets/nrb-light.svg" : "assets/nrb.svg";
   if (!sidebar.childElementCount)
     sidebar.innerHTML =
-      `<div class="brand"><img src="assets/nrb-light.svg" alt="NRB"><span>Dashboard</span></div>` +
+      `<div class="brand"><img src="assets/nrb-light.svg" alt="NRB"><span><i aria-hidden="true">•</i> Dashboard</span></div>` +
       pages
         .map(
           (p, i) =>
@@ -665,7 +665,7 @@ function render() {
     else item.removeAttribute("aria-current");
   });
   $("header").innerHTML =
-    `<div class="row">${button("Menu", "toggleMenu()", "", "menu")}${pages[page]}<span class="live">Live</span></div><div class="row">${button(profile.light ? "Moon" : "Sun", "toggleTheme()")}<button class="bell ${localStorage.getItem("nova.lastUpdate") === latestUpdate ? "" : "unread"}" aria-label="Developer updates" title="Developer updates" aria-haspopup="dialog" onclick="notify()">${icon("Bell")}</button><button onclick="go(5)" aria-label="Profile">${avatar(0)}<span>${profile.stream ? "Streamer" : profile.Nickname}</span>${icon("ChevronDown")}</button></div>`;
+    `<div class="row">${button("Menu", "toggleMenu()", "", "menu")}${pages[page]}<span class="live">Live</span></div><div class="row">${button(profile.light ? "Moon" : "Sun", "toggleTheme()")}<button class="bell ${localStorage.getItem("nova.lastUpdate") === latestUpdate ? "" : "unread"}" aria-label="Announcements" title="Announcements" aria-haspopup="dialog" onclick="notify()">${icon("Bell")}</button><button onclick="go(5)" aria-label="Profile">${avatar(0)}<span>${profile.stream ? "Streamer" : profile.Nickname}</span>${icon("ChevronDown")}</button></div>`;
   main.innerHTML =
     '<div class="progress"></div>' +
     (page < 2

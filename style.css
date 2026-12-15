@@ -40,19 +40,19 @@ body {
   color-scheme: dark;
 }
 body.light {
-  --bg: #f6f6f6;
-  --card: white;
-  --bar: #ffffffef;
-  --text: #191919;
-  --muted: #595959;
-  --border: #dedede;
-  --highlight: #222222;
-  --violet: #6a3bc5;
-  --amber: #995000;
-  --sky: #0069a6;
-  --aqua: #006c64;
-  --lime: #167344;
-  --rose: #b62561;
+  --bg: #f1f4fa;
+  --card: #ffffff;
+  --bar: #fafbffed;
+  --text: #202942;
+  --muted: #54627d;
+  --border: #dce3f0;
+  --highlight: #384b77;
+  --violet: #6849bf;
+  --amber: #97510f;
+  --sky: #2363ac;
+  --aqua: #007572;
+  --lime: #197247;
+  --rose: #b4316a;
   color-scheme: light;
 }
 button,
@@ -200,9 +200,11 @@ aside button::before {
 }
 aside button.active {
   color: var(--text);
-  background: linear-gradient(100deg,
+  background: linear-gradient(
+    100deg,
     color-mix(in srgb, var(--accent) 18%, transparent),
-    color-mix(in srgb, var(--accent) 4%, transparent));
+    color-mix(in srgb, var(--accent) 4%, transparent)
+  );
   border-color: color-mix(in srgb, var(--accent) 22%, transparent);
   font-weight: 650;
 }
@@ -211,7 +213,9 @@ aside button.active::before {
 }
 aside button.active .icon {
   color: var(--accent);
-  filter: drop-shadow(0 0 7px color-mix(in srgb, currentColor 45%, transparent));
+  filter: drop-shadow(
+    0 0 7px color-mix(in srgb, currentColor 45%, transparent)
+  );
 }
 aside button:last-child {
   margin-top: auto;
@@ -1347,4 +1351,132 @@ header button[title="Sun"] {
 }
 .actions button:last-child {
   color: var(--rose);
+}
+
+.brand span {
+  white-space: nowrap;
+}
+.brand i {
+  font-style: normal;
+  color: var(--muted);
+  margin-right: 4px;
+}
+.updates .update:first-of-type {
+  --accent: var(--aqua);
+}
+.updates .update:last-of-type {
+  --accent: var(--violet);
+}
+
+body.light {
+  background-image: linear-gradient(145deg, #f6f8fd, transparent 58%);
+}
+.light :is(header, aside) {
+  background-image: none;
+  box-shadow: 0 2px 16px #2c437009;
+}
+.light.wide aside {
+  box-shadow: 8px 0 34px #2c43701a;
+}
+.light :is(article, .banner) {
+  box-shadow:
+    0 3px 4px #21376103,
+    0 8px 24px #21376108;
+}
+.light :is(article, .banner)::before {
+  background: var(--border);
+  animation: none;
+}
+.light .banner {
+  background: linear-gradient(110deg, #fff 12%, #eff3ff 70%, #e6ecfb);
+}
+.light .hero-content {
+  background: radial-gradient(
+    ellipse 290px 160px at left top,
+    color-mix(in srgb, var(--accent) 8%, transparent),
+    transparent
+  );
+}
+.light .stats article,
+.light .chart,
+.light article:has(.secret) {
+  background: linear-gradient(
+    120deg,
+    color-mix(in srgb, var(--accent) 4%, white),
+    white 65%
+  );
+}
+.light .tile {
+  background: color-mix(in srgb, currentColor 9%, white);
+  border-color: color-mix(in srgb, currentColor 15%, white);
+  box-shadow: none;
+}
+.light .negative {
+  color: #b52442;
+  background: #fff0f3;
+}
+.light :is(.tabs button.active, .periods button[aria-pressed="true"]) {
+  background: color-mix(in srgb, var(--accent) 10%, white);
+  color: var(--accent);
+  border-color: color-mix(in srgb, var(--accent) 32%, white);
+  box-shadow: none;
+  font-weight: 650;
+}
+.light
+  :is(input:not([type="checkbox"]), .tabs button:not(.active), .secret, .tip) {
+  background-color: #f6f8fc;
+}
+.light dialog {
+  background: linear-gradient(155deg, #f0f3ff, white 45%);
+  box-shadow:
+    0 18px 60px #25395726,
+    0 3px 12px #2539570c;
+}
+.light dialog::backdrop {
+  background: #25395f20;
+}
+.light dialog .close {
+  background: transparent;
+  color: var(--muted);
+}
+.light dialog :is(.confirm, form button) {
+  background: var(--violet);
+  color: white;
+}
+.light .updates h2 {
+  font-weight: 760;
+  font-style: normal;
+}
+.light .update {
+  padding: 15px;
+  background: #ffffffde;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+}
+.light .update + .update {
+  margin-top: 10px;
+}
+.light .update p {
+  margin-bottom: 0;
+}
+.light .notice {
+  box-shadow: 0 8px 26px #2539571c;
+}
+@media (prefers-reduced-motion: no-preference) {
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    mix-blend-mode: normal;
+    animation: none;
+  }
+  ::view-transition-new(root) {
+    animation: theme-in 0.32s ease-out;
+  }
+}
+@keyframes theme-in {
+  from {
+    clip-path: circle(0% at 90% 0);
+  }
+  to {
+    clip-path: circle(145% at 90% 0);
+  }
 }

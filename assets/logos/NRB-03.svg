@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 140 66" role="img" aria-label="NRB">
+<rect width="140" height="66" fill="black"/>
+<g fill="white" fill-rule="evenodd">
+<g fill="none" stroke="white" stroke-width="5.6" stroke-linejoin="round" stroke-linecap="round">
+<path d="M14 50V21Q14 12 21 19L43 47Q50 55 50 46V16H73C87 16 87 34 73 34H62L84 50"/>
+<path d="M94 50V16H113C126 16 126 32 114 32H105 115C129 32 129 50 115 50H94"/>
+</g>
+</g>
+</svg>

@@ -138,10 +138,7 @@ aside {
 .brand img {
   flex: none;
   width: 58px;
-  filter: drop-shadow(0 0 13px #54ac8988);
-}
-body.light .brand img {
-  filter: brightness(0.52) saturate(1.6);
+  border-radius: 6px;
 }
 aside button,
 header button {

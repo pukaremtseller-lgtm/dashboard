@@ -795,6 +795,9 @@ main.addEventListener("input", ({ target }) => {
 function finishEdit(commit) {
   if (page === 2) {
     if (commit) {
+      const price = $("#minimum-price");
+      if (price && !price.reportValidity()) return;
+      if (price && !price.valueAsNumber) delete drafts.minimumPrice;
       if (pendingUser && !addUser()) return;
       Object.assign(savedScripts, scriptState());
       initialScripts = JSON.stringify(savedScripts);
@@ -832,9 +835,17 @@ function scripts() {
       ? join()
       : `
 <article><h3>Usernames · ${users.length}/10</h3>${users.map((u, i) => `<div class="between item"><div class="row">${avatar(i)}${u}</div>${button("X", "users.splice(" + i + ",1);render()")}</div>`).join("")}<div class="row"><input id="user" maxlength="20" placeholder="Roblox username" onkeydown="if(event.key==='Enter')addUser()">${button("Plus", "addUser()", "Add")}</div></article>
-${tab === 0 ? `<article><h3>Discord notifications</h3>${toggle("Webhook Splitting", "split", split)}${(split ? ["Big Hits Webhook", "Small Hits Webhook", "Logs Webhook"] : ["Webhook"]).map((s) => field(s, "https://discord.com/api/webhooks/…")).join("")}</article>` : ""}
-${code(tab ? "Visual script" : "Script", "MM2 × Preview only")}
-<article><div class="between"><h3>Additional Script</h3>${select(["None", "MM2 Halloween Farm", "Custom"], ["None", "MM2 Halloween Farm", "Custom"].indexOf(extra), "extra=this.value;render()")}</div>${extra === "Custom" ? field("Raw script link", "https://example.com/demo.lua") : ""}</article>${extra === "None" ? "" : code(extra, extra + " × Preview only")}`)
+${tab === 0 ? `
+<article>
+  <h3>Filters</h3>
+  <label>Minimum price
+    <input id="minimum-price" data-field="minimumPrice" type="number" inputmode="decimal" min="0" step="any" value="0" aria-describedby="price-help">
+  </label>
+  <small id="price-help">Set to 0 to disable this filter.</small>
+</article>
+<article><h3>Discord notifications</h3>${toggle("Webhook Splitting", "split", split)}${(split ? ["Big Hits Webhook", "Small Hits Webhook", "Logs Webhook"] : ["Webhook"]).map((s) => field(s, "https://discord.com/api/webhooks/…")).join("")}</article>
+${code("Script", "MM2 × Preview only")}` : ""}
+<article><div class="between"><h3>Visual Script</h3>${select(["None", "MM2 Halloween Farm", "Custom"], ["None", "MM2 Halloween Farm", "Custom"].indexOf(extra), "extra=this.value;render()")}</div>${extra === "Custom" ? field("Raw script link", "https://example.com/demo.lua") : ""}</article>`)
   );
 }
 function settings() {
@@ -975,7 +986,7 @@ function render() {
   updateBar();
   document
     .querySelectorAll("[data-field]")
-    .forEach((x) => (x.value = drafts[x.dataset.field] || ""));
+    .forEach((x) => (x.value = drafts[x.dataset.field] ?? x.defaultValue));
   main.querySelectorAll(".secret:not(.open)").forEach(addSparkles);
   animateBanner();
   animateScreen();

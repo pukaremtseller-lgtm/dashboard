@@ -1618,3 +1618,50 @@ header .menu {
 .lua-string {
   color: var(--aqua);
 }
+.receiver {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.receiver-name {
+  font-weight: 600;
+  min-width: 0;
+}
+.receiver .rank {
+  color: var(--amber);
+  min-width: 2em;
+}
+.receiver-totals {
+  margin-left: auto;
+  display: grid;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  gap: 4px;
+  white-space: nowrap;
+}
+.receiver-totals b {
+  color: var(--aqua);
+}
+.receiver-totals span {
+  color: var(--muted);
+  font-size: 12px;
+}
+.receiver button {
+  padding: 8px 10px;
+  min-width: 40px;
+}
+@media (max-width: 540px) {
+  .receiver {
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .receiver-name {
+    flex: 1 1 50px;
+  }
+  .receiver button {
+    margin-left: auto;
+  }
+  .receiver-totals {
+    font-size: 13px;
+  }
+}

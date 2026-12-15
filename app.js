@@ -221,9 +221,11 @@ function period(i, prev = false) {
   to.setDate(to.getDate() + n);
   return { n, from, list: hits.filter((h) => h.time >= from && h.time < to) };
 }
-const mm2Icon = '<img class="game-icon" src="assets/mm2.svg?v=2" alt="" width="23" height="23">';
+const mm2Icon =
+  '<img class="game-icon" src="assets/mm2.svg?v=2" alt="" width="23" height="23">';
 function select(items, value, action, i = "") {
-  const leading = items[value] === "Murder Mystery 2" ? mm2Icon : i ? icon(i) : "";
+  const leading =
+    items[value] === "Murder Mystery 2" ? mm2Icon : i ? icon(i) : "";
   return `<label class="select">${leading}${items[value]}${icon("ChevronDown")}<select aria-label="${i || "Chart period"}" onchange="${action}">${items.map((s, k) => `<option ${k == value ? "selected" : ""}>${s}</option>`).join("")}</select></label>`;
 }
 function range(i) {
@@ -689,15 +691,113 @@ async function copyDemo(el) {
     toast("Reveal and select text to copy", true);
   }
 }
+const offline = new Set(
+  JSON.parse(sessionStorage.getItem("nrb.offline") || "[]"),
+);
+function receiverStats() {
+  // Keep the mock assignment stable when new hits are prepended.
+  return users.map((user, i) => {
+    const list = hits.filter((h) => h.id % users.length === i);
+    return {
+      i,
+      name: profile.stream ? "Hidden" : user,
+      value: total(list),
+      count: list.length,
+      largest: list.reduce((max, h) => Math.max(max, h.price), 0),
+      online: !offline.has(user),
+    };
+  });
+}
+function receiverList(onlineOnly) {
+  const stats = receiverStats();
+  const rows = onlineOnly
+    ? stats.filter((r) => r.online)
+    : stats.sort((a, b) => b.value - a.value).slice(0, 10);
+  return `<article id="receivers">
+    <h3>${icon(onlineOnly ? "Users" : "Trophy")}${onlineOnly ? "Receivers online" : "Receivers leaderboard"} · ${rows.length}</h3>
+    ${
+      rows
+        .map(
+          ({ i, name, value, count, online }, rank) =>
+            `<div class="item receiver">
+        ${onlineOnly ? "" : `<b class="rank">#${rank + 1}</b>`}
+        ${avatar(i)}<span class="receiver-name">${name}</span>
+        <div class="receiver-totals"><b>${money(value)}</b><span>${count.toLocaleString("en-US")} hits</span></div>
+        ${
+          onlineOnly
+            ? `<button aria-label="Actions for ${name}" onclick="receiverActions(${i})">•••</button>`
+            : online
+              ? ""
+              : `<button onclick="setOnline(${i},true)">Enable</button>`
+        }
+      </div>`,
+        )
+        .join("") ||
+      `<p>${onlineOnly ? "No receivers online." : "Add usernames in Send Items to see the leaderboard."}</p>`
+    }
+  </article>`;
+}
+function receiverActions(i) {
+  const r = receiverStats()[i];
+  modal(`<h2>${r.name}</h2><div class="row actions">
+    ${button("Eye", `receiverDetails(${i})`, "Details")}
+    ${button("LogOut", `setOnline(${i},false)`, "Disable", "disable-receiver")}
+  </div>`);
+}
+function receiverDetails(i) {
+  const r = receiverStats()[i];
+  modal(`<h2>Receiver details</h2>
+    <div class="row item">${avatar(i)}${r.name}</div>
+    <div class="between item">Total value<b>${money(r.value)}</b></div>
+    <div class="between item">Hits collected<b>${r.count.toLocaleString("en-US")}</b></div>
+    <div class="between item">Largest hit<b>${money(r.largest)}</b></div>`);
+}
+function setOnline(i, online) {
+  if (online) offline.delete(users[i]);
+  else offline.add(users[i]);
+  sessionStorage.setItem("nrb.offline", JSON.stringify([...offline]));
+  dialog.close();
+  $("#receivers").outerHTML = receiverList(page === 3);
+  toast(
+    online
+      ? "Receiver enabled"
+      : "Receiver disabled. Enable it in Receive Items.",
+  );
+}
 function join() {
   return (
     code("Your auto-joiner script", "Demo only × AutoJoiner × " + scriptId) +
-    `<article><h3>${icon("Users")}Receivers online · ${users.length}</h3>${users
-      .map((u, i) => {
-        let a = hits.filter((h, j) => j % users.length === i);
-        return `<div class="between item"><div class="row">${avatar(i)}${profile.stream ? "Hidden" : u}</div>${money(total(a))} · ${a.length} hits</div>`;
-      })
-      .join("")}</article>`
+    receiverList(true)
+  );
+}
+function receiveItems() {
+  return (
+    `<article>
+    <h3>Auto-join</h3>
+    <label>Minimum price for auto-join
+      <input id="minimum-price" data-field="autoJoinPrice" type="number" inputmode="decimal" min="0" step="any" value="0" aria-describedby="price-help">
+    </label>
+    <small id="price-help">Set to 0 to disable this filter.</small>
+  </article>
+  <article><h3>Allowed games</h3>
+    <label class="between item"><span class="row">${mm2Icon}Murder Mystery 2</span>
+      <input type="checkbox" ${drafts.mm2Disabled ? "" : "checked"} onchange="if(this.checked) delete drafts.mm2Disabled; else drafts.mm2Disabled=true; updateBar()">
+    </label>
+  </article>` + receiverList(false)
+  );
+}
+const visualChoices = ["Select a script", "MM2 Halloween Farm", "Custom"];
+let visualIndex = 0;
+function visualScripts() {
+  return (
+    `<article>
+    <div class="between item"><h3>Game</h3>${gameFilter(false)}</div>
+    <div class="between item"><h3>Script</h3>${select(visualChoices, visualIndex, "visualIndex=this.selectedIndex;render()", "CodeXml")}</div>
+    ${visualIndex === 2 ? field("Raw script link", "https://example.com/demo.lua") : ""}
+  </article>` +
+    (visualIndex
+      ? code("Visual script", visualChoices[visualIndex] + " × Preview only")
+      : "")
   );
 }
 function addUser() {
@@ -797,7 +897,7 @@ function finishEdit(commit) {
     if (commit) {
       const price = $("#minimum-price");
       if (price && !price.reportValidity()) return;
-      if (price && !price.valueAsNumber) delete drafts.minimumPrice;
+      if (price && !price.valueAsNumber) delete drafts[price.dataset.field];
       if (pendingUser && !addUser()) return;
       Object.assign(savedScripts, scriptState());
       initialScripts = JSON.stringify(savedScripts);
@@ -829,13 +929,13 @@ function toggle(s, key, on) {
   return `<div class="between item">${s}<input aria-label="${s}" type="checkbox" ${on ? "checked" : ""} onchange="${key}=this.checked;save()"></div>`;
 }
 function scripts() {
+  const tabs = `<article class="tabs">${["Send items", "Receive items", "Visual"].map((s, i) => `<button class="${i === tab ? "active" : ""}" onclick="switchScriptTab(${i})">${s}</button>`).join("")}</article>`;
+  if (tab === 1) return tabs + receiveItems();
+  if (tab === 2) return tabs + visualScripts();
   return (
-    `<article class="tabs">${["Send items", "Receive items", "Visual"].map((s, i) => `<button class="${i === tab ? "active" : ""}" onclick="switchScriptTab(${i})">${s}</button>`).join("")}</article><div class="between"><h3>Game</h3>${gameFilter(false)}</div>` +
-    (tab === 1
-      ? join()
-      : `
+    tabs +
+    `<div class="between"><h3>Game</h3>${gameFilter(false)}</div>
 <article><h3>Usernames · ${users.length}/10</h3>${users.map((u, i) => `<div class="between item"><div class="row">${avatar(i)}${u}</div>${button("X", "users.splice(" + i + ",1);render()")}</div>`).join("")}<div class="row"><input id="user" maxlength="20" placeholder="Roblox username" onkeydown="if(event.key==='Enter')addUser()">${button("Plus", "addUser()", "Add")}</div></article>
-${tab === 0 ? `
 <article>
   <h3>Filters</h3>
   <label>Minimum price
@@ -844,8 +944,8 @@ ${tab === 0 ? `
   <small id="price-help">Set to 0 to disable this filter.</small>
 </article>
 <article><h3>Discord notifications</h3>${toggle("Webhook Splitting", "split", split)}${(split ? ["Big Hits Webhook", "Small Hits Webhook", "Logs Webhook"] : ["Webhook"]).map((s) => field(s, "https://discord.com/api/webhooks/…")).join("")}</article>
-${code("Script", "MM2 × Preview only")}` : ""}
-<article><div class="between"><h3>Visual Script</h3>${select(["None", "MM2 Halloween Farm", "Custom"], ["None", "MM2 Halloween Farm", "Custom"].indexOf(extra), "extra=this.value;render()")}</div>${extra === "Custom" ? field("Raw script link", "https://example.com/demo.lua") : ""}</article>`)
+${code("Script", "MM2 × Preview only")}
+<article><div class="between"><h3>Visual Script</h3>${select(["None", "MM2 Halloween Farm", "Custom"], ["None", "MM2 Halloween Farm", "Custom"].indexOf(extra), "extra=this.value;render()")}</div>${extra === "Custom" ? field("Raw script link", "https://example.com/demo.lua") : ""}</article>`
   );
 }
 function settings() {
@@ -863,6 +963,7 @@ function endSession(i) {
         localStorage.removeItem("nova");
         for (const key of [
           "nrb.scripts",
+          "nrb.offline",
           "nrb.query",
           "nrb.tab",
           "nrb.section",
@@ -1224,7 +1325,6 @@ setInterval(() => {
   }
   if (page === 4) $("#results").innerHTML = historyList();
   if (page === 3 || (page === 2 && tab === 1)) {
-    let el = main.lastElementChild;
-    el.outerHTML = join().slice(join().lastIndexOf("<article>"));
+    $("#receivers").outerHTML = receiverList(page === 3);
   }
 }, 30000);

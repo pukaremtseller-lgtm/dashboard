@@ -242,11 +242,6 @@ function range(i) {
 }
 function changeRange(i, k) {
   function apply(r) {
-    if (i) delete chartWindows[i];
-    else {
-      delete chartWindows[1];
-      delete chartWindows[2];
-    }
     if (i) ranges[i] = r;
     else ranges.fill(r);
     dialog.close();
@@ -342,138 +337,8 @@ function stats(global = false) {
     "</div>"
   );
 }
-const chartWindows = {};
-function zoomChart(i, factor, anchor) {
-  const panel = document.querySelector(`[data-chart="${i}"]`);
-  const slider = panel.querySelector(".graph input");
-  const total = Number(panel.dataset.total);
-  const size = Number(slider.max) + 1;
-  const start = chartWindows[i]?.start ?? 0;
-  const next = Math.min(total, Math.max(3, Math.round(size * factor)));
-  if (next === size) return;
-  const focus = anchor ?? slider.valueAsNumber / (size - 1);
-  const selected = start + Math.round(focus * (size - 1));
-  const offset = Math.max(
-    0,
-    Math.min(total - next, selected - Math.round(focus * (next - 1))),
-  );
-  chartWindows[i] = { start: offset, size: next };
-  refreshChart(panel, i, selected - offset);
-}
-function refreshChart(panel, i, selection) {
-  const template = document.createElement("template");
-  template.innerHTML = chart(i);
-  const old = panel.querySelector(".graph");
-  const next = template.content.querySelector(".graph");
-  old.replaceWith(next);
-  const slider = next.querySelector("input");
-  slider.value = selection;
-  inspectPoint(slider, null, false);
-  const source = template.content.querySelector(".zoom");
-  const controls = panel.querySelector(".zoom");
-  controls.querySelectorAll("button").forEach((btn, k) => {
-    btn.disabled = source.children[k].disabled;
-    btn.textContent = source.children[k].textContent;
-  });
-  const pan = panel.querySelector(".pan");
-  const updated = template.content.querySelector(".pan");
-  pan.hidden = updated.hidden;
-  pan.max = updated.max;
-  pan.value = updated.value;
-}
-function panChart(input, i) {
-  chartWindows[i].start = input.valueAsNumber;
-  const panel = input.closest(".chart");
-  refreshChart(panel, i, panel.querySelector(".graph input").value);
-}
-
-// Accumulate small trackpad deltas without rebuilding the plot for every pixel.
-let wheelGesture;
-main.addEventListener(
-  "wheel",
-  (event) => {
-    const graph = event.target.closest(".graph");
-    if (!graph || !event.deltaY || event.ctrlKey || event.metaKey || pinch)
-      return;
-    const panel = graph.closest(".chart");
-    const size = Number(graph.querySelector("input").max) + 1;
-    const direction = Math.sign(event.deltaY);
-    if (direction > 0 ? size >= Number(panel.dataset.total) : size <= 3) return;
-    event.preventDefault();
-    if (
-      wheelGesture?.panel !== panel ||
-      wheelGesture.direction !== direction ||
-      event.timeStamp - wheelGesture.time > 180
-    ) {
-      wheelGesture = { panel, direction, distance: 0 };
-    }
-    wheelGesture.time = event.timeStamp;
-    const unit =
-      event.deltaMode === 1
-        ? 20
-        : event.deltaMode === 2
-          ? graph.clientHeight
-          : 1;
-    wheelGesture.distance += Math.abs(event.deltaY) * unit;
-    if (wheelGesture.distance < 40) return;
-    wheelGesture.distance = 0;
-    const rect = graph.getBoundingClientRect();
-    const anchor = Math.max(
-      0,
-      Math.min(1, (event.clientX - rect.left) / rect.width),
-    );
-    zoomChart(
-      Number(panel.dataset.chart),
-      direction > 0 ? 1.5 : 1 / 1.5,
-      anchor,
-    );
-  },
-  { passive: false },
-);
-
-// Keep the chart under the fingers stable until the pinch finishes.
-let pinch;
-function distance(touches) {
-  const [a, b] = touches;
-  return Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
-}
-main.addEventListener(
-  "touchstart",
-  (event) => {
-    const panel = event.target.closest(".graph")?.closest(".chart");
-    if (!panel || event.touches.length !== 2) return;
-    const rect = panel.querySelector(".graph").getBoundingClientRect();
-    const center = (event.touches[0].clientX + event.touches[1].clientX) / 2;
-    pinch = {
-      i: Number(panel.dataset.chart),
-      start: distance(event.touches),
-      factor: 1,
-      anchor: Math.max(0, Math.min(1, (center - rect.left) / rect.width)),
-    };
-  },
-  { passive: true },
-);
-main.addEventListener(
-  "touchmove",
-  (event) => {
-    if (!pinch || event.touches.length !== 2) return;
-    if (event.cancelable) event.preventDefault();
-    pinch.factor = pinch.start / Math.max(1, distance(event.touches));
-  },
-  { passive: false },
-);
-main.addEventListener("touchend", () => {
-  if (!pinch) return;
-  const { i, factor, anchor } = pinch;
-  pinch = null;
-  if (page === 0 && Math.abs(1 - factor) > 0.06) zoomChart(i, factor, anchor);
-});
-main.addEventListener("touchcancel", () => (pinch = null));
-
 function chart(i) {
-  const full = series(i);
-  const { start, size } = chartWindows[i] ?? { start: 0, size: full.length };
-  const data = full.slice(start, start + size),
+  const data = series(i),
     earnings = i === 1,
     title = earnings ? "Earnings" : "Hits";
   const values = data.map((d) => (earnings ? d.sum : d.count));
@@ -496,13 +361,9 @@ function chart(i) {
       notation: "compact",
       maximumFractionDigits: 1,
     });
-  return `<article class="chart" data-chart="${i}" data-total="${full.length}" style="--accent:${colors[i - 1]}">
+  return `<article class="chart" style="--accent:${colors[i - 1]}">
  <div class="chart-head"><h3><span class="tile">${icon(earnings ? "Wallet" : "Zap")}</span>${title}</h3>
- <div class="zoom">
- <button aria-label="Zoom out" onclick="zoomChart(${i},2)" ${size === full.length ? "disabled" : ""}>−</button>
- <button aria-label="Reset zoom" onclick="zoomChart(${i},Infinity,0)" ${size === full.length ? "disabled" : ""}>${+(full.length / size).toFixed(1)}×</button>
- <button aria-label="Zoom in" onclick="zoomChart(${i},.5)" ${size <= 3 ? "disabled" : ""}>+</button>
- </div></div>
+ </div>
  <div class="periods">${[7, 30, 90, "Custom"].map((n, k) => `<button aria-pressed="${k === 3 ? Array.isArray(ranges[i]) : ranges[i] === n}" onclick="changeRange(${i},${k})">${k === 3 ? n : n + " days"}</button>`).join("")}</div>
  <div class="graph" style="--x:${x(last)}%;--y:${y(values[last])}%">
  ${[top, (top + bottom) / 2, bottom].map((v, k) => `<div class="gridline" style="top:${50 * k}%"><span>${axis(v)}</span></div>`).join("")}
@@ -514,7 +375,7 @@ function chart(i) {
  <div class="tip"><span>${short(data[last].d)}</span><b>${fmt(values[last])}</b></div>
  <div class="labels">${ticks.map((j) => `<span style="left:${x(j)}%;transform:translateX(-${x(j)}%)">${short(data[j].d)}</span>`).join("")}</div>
  <input type="range" min="0" max="${last}" value="${last}" aria-label="${title} by date" aria-valuetext="${short(data[last].d)} ${fmt(values[last])}" oninput="inspectPoint(this)" onpointermove="inspectPoint(this,event)" onpointerdown="inspectPoint(this,event)">
- </div><input class="pan" type="range" min="0" max="${full.length - size}" value="${start}" aria-label="Pan ${title}" oninput="panChart(this,${i})" ${size === full.length ? "hidden" : ""}></article>`;
+ </div></article>`;
 }
 // Interpolate both series at every bend so changing the period keeps the line continuous.
 function sampleHeight(heights, x) {
@@ -616,7 +477,7 @@ function inspectPoint(input, event, interactive = true) {
     graph.dataset.interacting = "true";
     graph.getAnimations({ subtree: true }).forEach((a) => a.finish());
   }
-  if (event && (pinch || !event.isPrimary)) return;
+  if (event && !event.isPrimary) return;
   if (event?.type === "pointerdown") {
     // Use the full plot width instead of the native slider's shorter track.
     event.preventDefault();

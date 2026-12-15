@@ -653,10 +653,6 @@ article:has(.secret) {
   padding: 0;
   touch-action: pan-y;
 }
-.graph:focus-within {
-  outline: 1px dotted var(--accent);
-  outline-offset: 6px;
-}
 .marker,
 .point,
 .guide,

@@ -1,0 +1,480 @@
+const $ = (q) => document.querySelector(q),
+  main = $("main"),
+  dialog = $("dialog");
+const icon = (n) =>
+  `<svg class="icon" aria-hidden="true"><use href="assets/icons.svg#${n}"/></svg>`;
+const button = (i, a, t = "", c = "") =>
+  `<button class="${c}" onclick="${a}" title="${t || i}" aria-label="${t || i}">${icon(i)}${t}</button>`;
+const pages = [
+    "Home",
+    "Global statistics",
+    "Scripts",
+    "AutoJoiner",
+    "History",
+    "Settings",
+  ],
+  icons = ["House", "Globe", "CodeXml", "Users", "History", "Settings"];
+let page = 0,
+  tab = 0,
+  game = "All games",
+  ranges = [30, 30, 30],
+  users = ["Nova", "Ryzen"],
+  split = false,
+  extra = "None",
+  token = "",
+  version = 1,
+  sort = 0,
+  query = "",
+  unread = true;
+let profile = JSON.parse(localStorage.nova || '{"Nickname":"nullstrix"}');
+if (!/^\w{1,20}$/.test(profile.Nickname)) profile.Nickname = "nullstrix";
+function save() {
+  localStorage.nova = JSON.stringify(profile);
+  render();
+}
+function avatar(j) {
+  return `<span class="avatar" style="--h:${[219, 292, 32, 158, 345, 190][j % 6]}"><i></i></span>`;
+}
+function go(i) {
+  page = i;
+  dialog.close();
+  document.body.classList.remove("wide");
+  render();
+  scrollTo(0, 0);
+}
+let timeout;
+function toast(t) {
+  $("output").textContent = t;
+  clearTimeout(timeout);
+  timeout = setTimeout(() => ($("output").textContent = ""), 2400);
+}
+function modal(s) {
+  dialog.innerHTML =
+    '<div class="right">' + button("X", "dialog.close()") + "</div>" + s;
+  dialog.showModal();
+}
+const names = [
+  "Vortex",
+  "Lunaris",
+  "Ace",
+  "Shadow",
+  "Pixel",
+  "Blaze",
+  "Kairo",
+  "Zenith",
+];
+const money = (x) =>
+  "$" +
+  x.toLocaleString("en-US", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  });
+const date = (i = 0) => {
+  let d = new Date();
+  d.setDate(d.getDate() - i);
+  return d;
+};
+const iso = (d) => d.toLocaleDateString("sv-SE");
+const short = (d) =>
+  d.toLocaleDateString("en-US", { month: "short", day: "numeric" });
+let seed = 47;
+const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+let hits = [];
+function addHit(time) {
+  let id = hits.length + 1000,
+    j = Math.floor(rand() * 8);
+  hits.unshift({
+    time,
+    id,
+    j,
+    name: names[j],
+    uid: 782122 + j,
+    hw: "HW-" + (772 + j),
+    price: Math.round((3 + rand() ** 3 * 105) * 100) / 100,
+  });
+}
+for (let i = 179; i >= 0; i--) {
+  let n = Math.floor(3 + rand() * 17 + (i < 15 ? 6 : 0));
+  for (let k = 0; k < n; k++) {
+    let d = date(i);
+    d.setHours(0, 0, 0, 0);
+    addHit(+d + ((i ? 86400000 : Date.now() - d) * k) / n);
+  }
+}
+const total = (a) => a.reduce((s, h) => s + h.price, 0);
+function period(i, prev = false) {
+  let r = ranges[i],
+    end = typeof r == "number" ? iso(date()) : r[1],
+    start = typeof r == "number" ? iso(date(r - 1)) : r[0];
+  let n = 1 + (Date.parse(end) - Date.parse(start)) / 86400000;
+  let from = new Date(start + "T00:00");
+  if (prev) from.setDate(from.getDate() - n);
+  let to = new Date(from);
+  to.setDate(to.getDate() + n);
+  return { n, from, list: hits.filter((h) => h.time >= from && h.time < to) };
+}
+function select(items, value, action, i = "") {
+  return `<label class="select">${i ? icon(i) : ""}${items[value]}${icon("ChevronDown")}<select aria-label="${i || "Chart period"}" onchange="${action}">${items.map((s, k) => `<option ${k == value ? "selected" : ""}>${s}</option>`).join("")}</select></label>`;
+}
+function range(i) {
+  let r = ranges[i],
+    k = [7, 30, 90].indexOf(r);
+  return select(
+    [
+      ...[7, 30, 90].map((x) => "Last " + x + " days"),
+      ...(k < 0
+        ? [r.map((x) => short(new Date(x + "T00:00"))).join(" – ")]
+        : []),
+      "Custom",
+    ],
+    k < 0 ? 3 : k,
+    "changeRange(" + i + ",this.selectedIndex)",
+    i ? "" : "CalendarDays",
+  );
+}
+function changeRange(i, k) {
+  function apply(r) {
+    if (i) ranges[i] = r;
+    else ranges.fill(r);
+    dialog.close();
+    render();
+  }
+  if (k < 3) return apply([7, 30, 90][k]);
+  render();
+  modal(
+    `<h2>Custom dates</h2><form>From<input type="date" required value="${iso(date(6))}" max="${iso(date())}">To<input type="date" required value="${iso(date())}" max="${iso(date())}"><button>Apply</button></form>`,
+  );
+  $("form").onsubmit = (e) => {
+    e.preventDefault();
+    let [a, b] = e.target.elements;
+    if (a.value > b.value) {
+      a.setCustomValidity("Choose an earlier start date");
+      a.reportValidity();
+      a.setCustomValidity("");
+      return;
+    }
+    apply([a.value, b.value]);
+  };
+}
+function trend(a, b) {
+  let v = b ? (a / b - 1) * 100 : 0;
+  return `<small class="${v < 0 ? "negative" : ""}" title="Compared with previous period">${icon("TrendingUp")}${v > 0 ? "+" : ""}${v.toFixed(1)}%</small>`;
+}
+function series(i) {
+  let { n, from, list } = period(i),
+    len = Math.min(n, 30),
+    b = Array.from({ length: len }, (_, j) => {
+      let d = new Date(from);
+      d.setDate(d.getDate() + Math.ceil((j * n) / len));
+      return { d, sum: 0, count: 0 };
+    });
+  for (let h of list) {
+    let x = b.findLast((v) => v.d <= h.time);
+    x.sum += h.price;
+    x.count++;
+  }
+  return b;
+}
+function line(values, id, mini = false) {
+  if (values.length === 1) values = [...values, ...values];
+  let max = Math.max(...values, 1),
+    w = mini ? 110 : 500,
+    h = mini ? 42 : 178;
+  let pts = values.map((v, j) => [
+    (j * w) / (values.length - 1 || 1),
+    h - (h * v) / max,
+  ]);
+  let d = "M" + pts[0];
+  pts.slice(1).forEach(([x, y], j) => {
+    let [a, b] = pts[j],
+      c = (x + a) / 2;
+    d += " C" + [c, b, c, y, x, y];
+  });
+  return `<svg class="${mini ? "spark" : "plot"}" viewBox="0 -5 ${w} ${h + 6}" preserveAspectRatio="none"><defs><linearGradient id="g${id}" x2="0" y2="1"><stop stop-color="currentColor" stop-opacity=".38"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/></linearGradient></defs><path d="${d} L${w} ${h} H0Z" fill="url(#g${id})"/><path d="${d}" stroke="currentColor" stroke-width="${mini ? 2 : 3}" fill="none"/>${mini ? "" : `<circle cx="${pts.at(-1)[0]}" cy="${pts.at(-1)[1]}" r="5" fill="currentColor" stroke="white" stroke-width="2"/>`}</svg>`;
+}
+const colors = ["#508cff", "#a07aff", "#2dd4ac", "#ffb54d"];
+function stats(global = false) {
+  let m = global ? 84 : 1;
+  let metrics = (a) => [
+    money(total(a) * m),
+    (a.length * m).toLocaleString("en-US"),
+    money(total(a) / (a.length || 1)),
+    money(Math.max(0, ...a.map((x) => x.price))),
+  ];
+  let a = period(0).list,
+    b = period(0, true).list,
+    data = series(0);
+  return (
+    '<div class="stats">' +
+    metrics(a)
+      .map((v, i) => {
+        let num = (s) => Number(s.replace(/[$,]/g, ""));
+        return `<article style="--accent:${colors[i]}"><div class="row"><i class="tile">${icon(["Wallet", "Zap", "Crosshair", "Gem"][i])}</i>${["Total Earned", "Total Hits", "Average Hit", "Biggest Hit"][i]}</div><strong>${v}</strong>${trend(num(v), num(metrics(b)[i]))}${line(
+          data
+            .slice(-14)
+            .map(
+              (o, j) =>
+                [
+                  o.sum,
+                  o.count,
+                  o.sum / (o.count || 1),
+                  Math.max(0, ...a.slice(j * 5, j * 5 + 5).map((x) => x.price)),
+                ][i],
+            ),
+          i,
+          true,
+        )}</article>`;
+      })
+      .join("") +
+    "</div>"
+  );
+}
+function chart(i) {
+  let data = series(i),
+    amount = i === 1,
+    vals = data.map((v) => (amount ? v.sum : v.count)),
+    max = Math.max(4, ...vals),
+    labels = data.map((o) => short(o.d));
+  return `<article style="--accent:${colors[i - 1]}"><div class="between"><h3>${icon(amount ? "TrendingUp" : "ChartNoAxesColumn")}${amount ? "Earnings" : "Hits"}</h3>${range(i)}</div><div class="graph">${Array.from({ length: 5 }, (_, k) => `<div class="gridline" style="top:${k * 25}%"><span>${amount ? "$" : ""}${Math.round((max * (4 - k)) / 4)}</span></div>`).join("")}
+${amount ? line(vals, 5) : '<div class="bars">' + vals.map((v) => `<i style="height:${(100 * v) / max}%"></i>`).join("") + "</div>"}
+<div class="hover">${vals.map((v, k) => `<div><em>${labels[k]} · ${amount ? money(v) : v + " hits"}</em></div>`).join("")}</div>
+<div class="labels">${labels
+    .filter(
+      (_, k) =>
+        k === labels.length - 1 ||
+        (k < labels.length - 2 && k % Math.ceil(labels.length / 5) === 0),
+    )
+    .map((l) => "<span>" + l + "</span>")
+    .join("")}</div></div></article>`;
+}
+function gameFilter(all = true) {
+  return select(
+    all ? ["All games", "Murder Mystery 2"] : ["Murder Mystery 2"],
+    all && game != "All games" ? 1 : 0,
+    "game=this.value;render()",
+    "Gamepad2",
+  );
+}
+function home(global) {
+  return `<section class="banner"><canvas></canvas><div><div class="date">${icon("CalendarDays")}${date().toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", year: "numeric" })}</div><h1>${global ? "Global statistics" : `Good ${date().getHours() < 12 ? "morning" : date().getHours() < 18 ? "afternoon" : "evening"}, <b>${profile.stream ? "Streamer" : profile.Nickname}</b>`}</h1></div></section>
+<div class="between heading"><h2>${global ? "Platform overview" : "Overview"}</h2><div class="row">${gameFilter()}${range(0)}</div></div>
+<div id="metrics">${stats(global)}</div>
+${global ? leader() : `<div class="pair">${chart(1)}${chart(2)}</div><article><div class="between"><h3>${icon("History")}Recent hits</h3><button onclick="go(4)">View all ${icon("ArrowRight")}</button></div><div id="recent">${table(period(0).list.slice(0, 5))}</div></article>`}`;
+}
+function table(list) {
+  return `<div class="scroll"><table><thead><tr><th>Username</th><th>Game</th><th>Hit ID</th>${page === 4 ? "<th>User ID</th><th>HWID</th>" : ""}<th>Time</th><th>Value</th></tr></thead><tbody>${list.map((h) => `<tr><td><div class="row">${avatar(h.j)}${profile.stream ? "Hidden" : h.name}</div></td><td><div class="row"><img src="assets/mm2.svg" width="23">Murder Mystery 2</div></td><td>#${h.id}</td>${page === 4 ? "<td>" + h.uid + "</td><td>" + h.hw + "</td>" : ""}<td>${short(new Date(h.time))}, ${new Date(h.time).toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit" })}</td><td>${money(h.price)}</td></tr>`).join("")}</tbody></table></div>${list.length ? "" : "No hits found"}`;
+}
+function leader() {
+  return (
+    "<article><h3>" +
+    icon("Trophy") +
+    "Leaderboard</h3>" +
+    [
+      ...names,
+      ...(profile.hide ? [] : [profile.stream ? "Streamer" : profile.Nickname]),
+    ]
+      .map((name, i) => ({ name, i, v: total(period(0).list) * (9 - i) }))
+      .map(
+        ({ name, i, v }) =>
+          `<div class="between item"><div class="row">#${i + 1} ${avatar(i)}${name}</div>${money(v)}</div>`,
+      )
+      .join("") +
+    "</article>"
+  );
+}
+
+function historyList() {
+  return table(
+    hits
+      .filter((h) =>
+        [h.id, h.name, h.uid, h.hw]
+          .join(" ")
+          .toLowerCase()
+          .includes(query.toLowerCase().replace(/^#/, "")),
+      )
+      .sort(
+        (a, b) =>
+          [
+            b.time - a.time,
+            a.time - b.time,
+            b.price - a.price,
+            a.price - b.price,
+          ][sort],
+      )
+      .slice(0, limit),
+  );
+}
+let limit = 50;
+function historyPage() {
+  return `<article><div class="between"><input id="query" placeholder="Search hit ID, username, user ID or HWID" oninput="query=this.value;results.innerHTML=historyList()">${select(["Newest", "Oldest", "Price descending", "Price ascending"], sort, "sort=this.selectedIndex;render()")}</div><div id="results">${historyList()}</div><button onclick="limit+=50;results.innerHTML=historyList()">Show more</button></article>`;
+}
+function code(title, content) {
+  return `<article><div class="between"><h3>${icon("CodeXml")}${title}</h3>${button("Copy", "copyDemo(this)", "Copy")}</div><div class="secret"><code>${content}</code><button onclick="this.parentElement.classList.add('open');this.remove()">${icon("Eye")}Click to view</button></div></article>`;
+}
+async function copyDemo(el) {
+  try {
+    await navigator.clipboard.writeText(
+      el.closest("article").querySelector("code").textContent,
+    );
+    toast("Demo copied");
+  } catch {
+    toast("Reveal and select text to copy");
+  }
+}
+function join() {
+  return (
+    code(
+      "Your auto-joiner script",
+      '-- loadstring("Demo only • AutoJoiner v' + version + '")',
+    ) +
+    `<article><h3>${icon("Users")}Receivers online · ${users.length}</h3>${users
+      .map((u, i) => {
+        let a = hits.filter((h, j) => j % users.length === i);
+        return `<div class="between item"><div class="row">${avatar(i)}${profile.stream ? "Hidden" : u}</div>${money(total(a))} · ${a.length} hits</div>`;
+      })
+      .join("")}</article>`
+  );
+}
+function addUser() {
+  let n = $("#user").value.trim();
+  if (
+    !/^\w{1,20}$/.test(n) ||
+    users.some((x) => x.toLowerCase() == n.toLowerCase()) ||
+    users.length >= 10
+  )
+    return toast(
+      "Use a unique username, up to 20 letters, digits or underscores",
+    );
+  users.push(n);
+  render();
+}
+const drafts = {};
+function field(s, p) {
+  return `<label>${s}<input data-field="${s}" type="url" autocomplete="off" placeholder="${p}" oninput="drafts[this.dataset.field]=this.value"></label>`;
+}
+function toggle(s, key, on) {
+  return `<div class="between item">${s}<input aria-label="${s}" type="checkbox" ${on ? "checked" : ""} onchange="${key}=this.checked;save()"></div>`;
+}
+function scripts() {
+  return (
+    `<article class="tabs">${["Send items", "Receive items", "Visual"].map((s, i) => `<button class="${i === tab ? "active" : ""}" onclick="tab=${i};render()">${s}</button>`).join("")}</article><div class="between"><h3>Game</h3>${gameFilter(false)}</div>` +
+    (tab === 1
+      ? join()
+      : `
+<article><h3>Usernames · ${users.length}/10</h3>${users.map((u, i) => `<div class="between item"><div class="row">${avatar(i)}${u}</div>${button("X", "users.splice(" + i + ",1);render()")}</div>`).join("")}<div class="row"><input id="user" maxlength="20" placeholder="Roblox username" onkeydown="if(event.key==='Enter')addUser()">${button("Plus", "addUser()", "Add")}</div></article>
+${tab === 0 ? `<article><h3>Discord notifications</h3>${toggle("Webhook Splitting", "split", split)}${(split ? ["Big Hits Webhook", "Small Hits Webhook", "Logs"] : ["Webhook"]).map((s) => field(s, "https://discord.com/api/webhooks/…")).join("")}</article>` : ""}
+${code(tab ? "Visual script" : "Script", '-- loadstring("MM2 • Preview only")')}
+<article><div class="between"><h3>Additional Script</h3>${select(["None", "MM2 Halloween Farm", "Custom"], ["None", "MM2 Halloween Farm", "Custom"].indexOf(extra), "extra=this.value;render()")}</div>${extra === "Custom" ? field("Raw script link", "https://example.com/demo.lua") : ""}</article>${extra === "None" ? "" : code(extra, "-- " + extra + " • Preview only")}`)
+  );
+}
+function settings() {
+  return `<article><h3>Profile</h3><div class="row"><input aria-label="Nickname" id="nick" value="${profile.Nickname}" maxlength="20"><button onclick="if(/^\\w{1,20}$/.test(nick.value)){profile.Nickname=nick.value;save();toast('Saved')}else toast('Use letters, numbers or underscores')">Save</button></div>${["Discord", "Telegram"].map((s) => `<div class="between item">${s}<button onclick="profile.${s}=!profile.${s};save()">${profile[s] ? "Unlink" : "Link"}</button></div>`).join("")}${toggle("Streamer mode", "profile.stream", profile.stream)}${toggle("Hide in leaderboard", "profile.hide", profile.hide)}</article>
+<article><h3>Access</h3><div class="between item">Access token<button onclick="token='demo-'+crypto.randomUUID();render()">${token ? "Regenerate" : "Create"}</button></div><div class="between item">AutoJoiner script · v${version}<button onclick="version++;render();toast('Demo script regenerated')">Regenerate</button></div></article>${token ? code("Demo token", token) : ""}<article class="actions">${["Log out", "Log out of all devices", "Delete account"].map((s, i) => `<button onclick="endSession(${i})">${s}</button>`).join("")}</article>`;
+}
+function endSession(i) {
+  modal(
+    `<h2>${["Log out", "Log out of all devices", "Delete account"][i]}?</h2><p>Only this demo is affected.</p><button onclick="if(${i}===2)localStorage.removeItem('nova');modal('<h2>Session ended</h2><button onclick=location.reload()>Restart demo</button>')">Confirm</button>`,
+  );
+}
+function notify() {
+  unread = false;
+  $(".bell").classList.remove("unread");
+  modal(
+    "<h2>Latest hits</h2>" +
+      hits
+        .slice(0, 4)
+        .map((h) => "<p>#" + h.id + " · " + money(h.price) + "</p>")
+        .join(""),
+  );
+}
+function render() {
+  document.body.classList.toggle("light", !!profile.light);
+  $("aside").innerHTML =
+    `<div class="brand"><svg viewBox="0 0 44 44"><path fill="#528aff" d="M22 0Q24 19 44 22Q24 25 22 44Q19 25 0 22Q19 19 22 0"/><path fill="white" d="M34 0Q35 8 42 9Q35 10 34 18Q33 10 26 9Q33 8 34 0"/></svg><span>Nova</span></div>` +
+    button(
+      "PanelLeft",
+      "document.body.classList.toggle('wide')",
+      "Toggle sidebar",
+      "expand",
+    ) +
+    pages
+      .map((p, i) =>
+        button(icons[i], "go(" + i + ")", p, i === page ? "active" : ""),
+      )
+      .join("");
+  $("header").innerHTML =
+    `<div class="row">${button("Menu", "document.body.classList.toggle('wide')", "", "mobile")}${pages[page]}<span class="live">Live</span></div><div class="row">${button(profile.light ? "Moon" : "Sun", "profile.light=!profile.light;save()")}${button("Bell", "notify()", "", unread ? "bell unread" : "bell")}<button onclick="go(5)" aria-label="Profile">${avatar(0)}<span>${profile.stream ? "Streamer" : profile.Nickname}</span>${icon("ChevronDown")}</button></div>`;
+  main.innerHTML =
+    '<div class="progress"></div>' +
+    (page < 2
+      ? home(page === 1)
+      : '<div class="heading between"><h1>' +
+        pages[page] +
+        "</h1><span>Local demo</span></div>" +
+        [, , scripts, join, historyPage, settings][page]());
+  if (page === 4) $("#query").value = query;
+  document
+    .querySelectorAll("[data-field]")
+    .forEach((x) => (x.value = drafts[x.dataset.field] || ""));
+  if (page < 2) wave();
+}
+function wave() {
+  const canvas = $("canvas"),
+    ctx = canvas.getContext("2d");
+  canvas.width = 1800;
+  canvas.height = 300;
+  function draw(t) {
+    if (!canvas.isConnected) return;
+    ctx.clearRect(0, 0, 1800, 300);
+    for (let j = 0; j < 52; j++) {
+      ctx.beginPath();
+      for (let x = 0; x <= 1800; x += 8) {
+        let y =
+          175 +
+          Math.sin(x / 170 + j * 0.034 + t / 5000) * 77 +
+          Math.cos(x / 99 + j * 0.047) * 28 +
+          (j - 26) * 3;
+        ctx.lineTo(x, y);
+      }
+      ctx.strokeStyle =
+        "hsla(" +
+        (214 + j * 0.63) +
+        ",100%," +
+        (j % 8 === 0 ? 78 : 60) +
+        "%,.55)";
+      ctx.lineWidth = j % 8 === 0 ? 2 : 1;
+      ctx.stroke();
+    }
+    for (let j = 1; j < 330; j++) {
+      ctx.fillStyle =
+        "rgba(180,212,255," + (0.55 + 0.45 * Math.sin(j + t / 500)) + ")";
+      ctx.fillRect((j * 643) % 1800, (j * j * 197) % 300, j % 4, j % 4);
+    }
+    if (!matchMedia("(prefers-reduced-motion: reduce)").matches)
+      setTimeout(() => requestAnimationFrame(draw), 50);
+  }
+  draw(0);
+}
+render();
+setInterval(() => {
+  addHit(Date.now());
+  unread = true;
+  $(".bell").classList.add("unread");
+  if (page < 2) {
+    $("#metrics").innerHTML = stats(page === 1);
+    if (page === 1) main.lastElementChild.outerHTML = leader();
+    else {
+      $("#recent").innerHTML = table(period(0).list.slice(0, 5));
+      document.querySelectorAll(".graph").forEach((el, j) => {
+        const template = document.createElement("template");
+        template.innerHTML = chart(j + 1);
+        el.replaceWith(template.content.querySelector(".graph"));
+      });
+    }
+  }
+  if (page === 4) $("#results").innerHTML = historyList();
+  if (page === 3 || (page === 2 && tab === 1)) {
+    let el = main.lastElementChild;
+    el.outerHTML = join().slice(join().lastIndexOf("<article>"));
+  }
+}, 30000);

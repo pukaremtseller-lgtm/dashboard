@@ -584,15 +584,19 @@ function toggleTheme() {
 function render() {
   document.body.classList.toggle("light", !!profile.light);
   const sidebar = $("aside");
+  const logo = profile.light ? "assets/nrb-light.svg" : "assets/nrb.svg";
   if (!sidebar.childElementCount)
     sidebar.innerHTML =
-      `<div class="brand"><img src="assets/nrb.svg" alt="NRB"><span>Dashboard</span></div>` +
+      `<div class="brand"><img alt="NRB"><span>Dashboard</span></div>` +
       pages
         .map(
           (p, i) =>
             `<button onclick="go(${i})" title="${p}">${icon(icons[i])}<span>${p}</span></button>`,
         )
         .join("");
+  for (const [element, attr] of [[$(".brand img"), "src"], [$('link[rel="icon"]'), "href"]]) {
+    if (element.getAttribute(attr) !== logo) element.setAttribute(attr, logo);
+  }
   sidebar
     .querySelectorAll("button")
     .forEach((item, i) => item.classList.toggle("active", i === page));

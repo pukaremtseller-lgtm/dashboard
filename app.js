@@ -396,17 +396,13 @@ function gameFilter(all = true) {
   );
 }
 function timeOfDay(hour) {
-  if (hour < 5 || hour >= 23) return ["Late night", "Moon", "violet"];
-  if (hour < 12) return ["Good morning", "Sun", "amber"];
-  if (hour < 18) return ["Good afternoon", "Sun", "sky"];
-  return ["Good evening", "Moon", "rose"];
+  if (hour < 5 || hour >= 23) return "Late night";
+  if (hour < 12) return "Good morning";
+  if (hour < 18) return "Good afternoon";
+  return "Good evening";
 }
 function bannerContent(now) {
-  const [greeting, symbol, tone] = timeOfDay(now.getHours());
-  const mark =
-    page === 0
-      ? symbol
-      : [null, "Trophy", "CodeXml", "Users", "Zap", "Settings"][page];
+  const greeting = timeOfDay(now.getHours());
   const description = [
     now.toLocaleDateString("en-US", {
       weekday: "long",
@@ -424,19 +420,16 @@ function bannerContent(now) {
     page === 0
       ? `${greeting}, <b>${profile.stream ? "Streamer" : profile.Nickname}</b>`
       : pages[page];
-  return `<div class="hero-content" ${page === 0 ? 'style="--accent:var(--' + tone + ')"' : ""}>
- <span class="watermark">${icon(mark)}</span>
- <span class="tile">${icon(mark)}</span>
- <div class="hero-copy"><h1>${title}</h1><p>${description}</p></div></div>`;
+  return `<div class="hero-content"><div class="hero-copy"><h1>${title}</h1><p>${description}</p></div></div>`;
 }
 function banner() {
   const now = new Date();
-  return `<section class="banner" data-time="${now.toDateString() + timeOfDay(now.getHours())[0]}">${page === 0 ? "<canvas></canvas>" : ""}${bannerContent(now)}</section>`;
+  return `<section class="banner" data-time="${now.toDateString() + timeOfDay(now.getHours())}"><canvas aria-hidden="true"></canvas>${bannerContent(now)}</section>`;
 }
 function updateGreeting() {
   if (page !== 0) return;
   const now = new Date();
-  const key = now.toDateString() + timeOfDay(now.getHours())[0];
+  const key = now.toDateString() + timeOfDay(now.getHours());
   const hero = $(".banner");
   if (hero.dataset.time !== key) {
     hero.querySelector(".hero-content").outerHTML = bannerContent(now);
@@ -684,7 +677,7 @@ function render() {
   document
     .querySelectorAll("[data-field]")
     .forEach((x) => (x.value = drafts[x.dataset.field] || ""));
-  if (page === 0) wave();
+  wave();
   animateScreen();
 }
 let waveGeneration = 0;
@@ -702,8 +695,8 @@ function wave() {
       for (let x = 0; x <= 1800; x += 8) {
         let y =
           175 +
-          Math.sin(x / 170 + j * 0.034 + t / 5000) * 77 +
-          Math.cos(x / 99 + j * 0.047) * 28 +
+          Math.sin(x / (170 + page * 12) + j * 0.034 + t / 3800) * 77 +
+          Math.cos(x / 99 + j * 0.047 - t / 2900) * 28 +
           (j - 26) * 3;
         ctx.lineTo(x, y);
       }

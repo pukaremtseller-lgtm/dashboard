@@ -378,10 +378,14 @@ aside {
   display: flex;
   position: relative;
   align-items: center;
-  gap: 22px;
   min-height: 154px;
   padding: 30px 34px;
   isolation: isolate;
+}
+body[data-section="home"] .banner {
+  --accent: var(--muted);
+}
+body:not([data-section="home"]) .hero-content {
   background: radial-gradient(
     ellipse 280px 190px at 3% 15%,
     color-mix(in srgb, var(--accent) 21%, transparent),
@@ -398,31 +402,6 @@ aside {
     linear-gradient(#99999916 1px, transparent 1px) 0 0/30px 30px;
   mask-image: linear-gradient(105deg, black, transparent 75%);
 }
-.watermark {
-  position: absolute;
-  right: 4%;
-  top: 50%;
-  transform: translateY(-50%) rotate(-16deg);
-  color: var(--accent);
-  opacity: 0.11;
-  z-index: -1;
-  pointer-events: none;
-}
-.watermark .icon {
-  width: 190px;
-  height: 190px;
-  stroke-width: 2.4;
-}
-.hero-content .tile {
-  flex: none;
-  width: 62px;
-  height: 62px;
-  border-radius: 19px;
-}
-.hero-content .tile .icon {
-  width: 30px;
-  height: 30px;
-}
 .hero-copy {
   min-width: 0;
 }
@@ -436,8 +415,8 @@ canvas {
   position: absolute;
   right: 0;
   height: 100%;
-  width: 66%;
-  opacity: 0.48;
+  width: 76%;
+  opacity: 0.85;
   mask-image: linear-gradient(90deg, transparent, #000 70%);
   pointer-events: none;
 }
@@ -966,31 +945,18 @@ article > label,
   }
   .hero-content {
     padding: 20px 16px;
-    gap: 14px;
-    min-height: 130px;
+    min-height: 150px;
+    align-items: flex-start;
+    padding-bottom: 50px;
   }
-  .hero-content .tile {
-    width: 44px;
-    height: 44px;
-    border-radius: 14px;
-  }
-  .hero-content .tile .icon {
-    width: 23px;
-    height: 23px;
+  .banner canvas {
+    bottom: -12%;
+    width: 100%;
+    height: 75%;
+    mask-image: linear-gradient(transparent, black 68%);
   }
   .hero-copy p {
     font-size: 12px;
-  }
-  .watermark {
-    right: -22px;
-    opacity: 0.08;
-  }
-  .watermark .icon {
-    width: 134px;
-    height: 134px;
-  }
-  canvas {
-    opacity: 0.2;
   }
   h1 {
     font-size: 24px;
@@ -1345,7 +1311,6 @@ output {
   }
 }
 
-.banner b,
 header button[title="Sun"] {
   color: var(--accent);
 }

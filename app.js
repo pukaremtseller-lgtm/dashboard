@@ -45,10 +45,10 @@ let page = currentPage(),
   sort = 0,
   query = sessionStorage.getItem("nrb.query") || "",
   latestUpdate = latestAnnouncement();
-let profile = JSON.parse(localStorage.nova || '{"Nickname":"nullstrix"}');
+let profile = demoSession.read().profile;
 if (!/^\w{1,20}$/.test(profile.Nickname)) profile.Nickname = "nullstrix";
 function save() {
-  localStorage.nova = JSON.stringify(profile);
+  demoSession.update({ profile });
   render();
 }
 function avatar(j) {
@@ -155,13 +155,13 @@ function regenerate(kind) {
     if (script) scriptId = demoScriptId();
     else {
       const next = "demo-" + crypto.randomUUID();
-      localStorage.setItem("nrb.tokenHash", await demoSession.digest(next));
+      demoSession.update({ tokenHash: await demoSession.digest(next) });
       token = next;
     }
     render();
     toast(script ? "Script regenerated" : "Access token ready");
   }
-  if (!script && !localStorage.getItem("nrb.tokenHash")) return replace();
+  if (!script && !demoSession.read().tokenHash) return replace();
   confirmAction(
     "Regenerate " + label,
     "This will replace the current demo " + label + ".",
@@ -932,7 +932,7 @@ function finishEdit(commit) {
       if (!/^\w{1,20}$/.test(pendingNick))
         return toast("Use letters, numbers or underscores", true);
       profile.Nickname = pendingNick;
-      localStorage.nova = JSON.stringify(profile);
+      demoSession.update({ profile });
     } else pendingNick = profile.Nickname;
   }
   render();
@@ -1008,9 +1008,8 @@ function changePassword() {
   };
 }
 function toggleDiscordDemo() {
-  const key = "nrb.discordDemo";
-  if (localStorage.getItem(key)) {
-    localStorage.removeItem(key);
+  if (demoSession.read().discord) {
+    demoSession.update({ discord: false });
     render();
     toast("Discord demo unlinked");
     return;
@@ -1019,35 +1018,25 @@ function toggleDiscordDemo() {
     "Link Discord demo",
     "Anyone using this browser will be able to open your demo profile without a password. No Discord account will be connected.",
     () => {
-      localStorage.setItem(key, "linked");
+      if (demoSession.accounts().some(item => item.discord))
+        return toast("Discord demo already linked to another account", true);
+      demoSession.update({ discord: true });
       render();
       toast("Discord demo linked");
     },
   );
 }
 function settings() {
-  return `<article><h3>Profile</h3><div class="row"><input aria-label="Nickname" id="nick" maxlength="20" onkeydown="if(event.key==='Enter')finishEdit(true)"></div><div class="between item"><span class="row"><img src="assets/discord.svg" width="20" height="20" alt="">Discord <small>Demo</small></span><button onclick="toggleDiscordDemo()">${localStorage.getItem("nrb.discordDemo") ? "Unlink" : "Link"}</button></div>${toggle("Streamer mode", "profile.stream", profile.stream)}${toggle("Hide in leaderboard", "profile.hide", profile.hide)}</article>
-<article><h3>Access</h3><div class="between item">Password<button onclick="changePassword()">${demoSession.hasPassword ? "Change password" : "Set password"}</button></div><div class="between item">Access token<button onclick="regenerate('token')">${localStorage.getItem("nrb.tokenHash") ? "Regenerate" : "Create"}</button></div><div class="between item">AutoJoiner script<button onclick="regenerate('script')">Regenerate</button></div></article>${token ? tokenPreview() : ""}<article class="actions">${["Log out", "Log out of all devices", "Delete account"].map((s, i) => `<button onclick="endSession(${i})">${s}</button>`).join("")}</article>`;
+  return `<article><h3>Profile</h3><div class="row"><input aria-label="Nickname" id="nick" maxlength="20" onkeydown="if(event.key==='Enter')finishEdit(true)"></div><div class="between item"><span class="row"><img src="assets/discord.svg" width="20" height="20" alt="">Discord <small>Demo</small></span><button onclick="toggleDiscordDemo()">${demoSession.read().discord ? "Unlink" : "Link"}</button></div>${toggle("Streamer mode", "profile.stream", profile.stream)}${toggle("Hide in leaderboard", "profile.hide", profile.hide)}</article>
+<article><h3>Access</h3><div class="between item">Password<button onclick="changePassword()">${demoSession.hasPassword ? "Change password" : "Set password"}</button></div><div class="between item">Access token<button onclick="regenerate('token')">${demoSession.read().tokenHash ? "Regenerate" : "Create"}</button></div><div class="between item">AutoJoiner script<button onclick="regenerate('script')">Regenerate</button></div></article>${token ? tokenPreview() : ""}<article class="actions">${["Log out", "Log out of all devices", "Delete account"].map((s, i) => `<button onclick="endSession(${i})">${s}</button>`).join("")}</article>`;
 }
 function endSession(i) {
   confirmAction(
     ["Log out", "Log out of all devices", "Delete account"][i],
     i === 2
-      ? "This will delete your local demo preferences."
+      ? "This will delete your local account and its preferences."
       : "Only this demo session will end.",
     () => {
-      if (i === 2) {
-        localStorage.removeItem("nova");
-        for (const key of [
-          "nrb.scripts",
-          "nrb.offline",
-          "nrb.endedSessions",
-          "nrb.query",
-          "nrb.tab",
-          "nrb.section",
-        ])
-          sessionStorage.removeItem(key);
-      }
       demoSession.end(i);
       location.replace(root.href);
     },
@@ -1220,7 +1209,7 @@ function syncAccountPanel() {
     ? "Streamer"
     : profile.Nickname;
   accountPanel.querySelector(".account-id div span").textContent =
-    profile.stream ? "Hidden" : "@" + profile.Nickname;
+    profile.stream ? "Hidden" : "@" + demoSession.username;
   accountPanel.querySelectorAll("[data-theme]").forEach((btn) => {
     btn.setAttribute("aria-pressed", btn.dataset.theme === profile.theme);
   });

@@ -6,8 +6,8 @@
     <title>Sign in — NRB</title>
     <link rel="icon" href="../assets/nrb.svg" />
     <link rel="stylesheet" href="../site.css?v=admin-1" />
-    <script defer src="../session.js?v=admin-1"></script>
-    <script defer src="../site.js?v=admin-1"></script>
+    <script defer src="../session.js?v=accounts-1"></script>
+    <script defer src="../site.js?v=accounts-1"></script>
   </head>
   <body class="auth">
     <header>
@@ -27,11 +27,11 @@
         </div>
         <h1></h1>
         <p id="info"></p>
-        <form autocomplete="off">
+        <form method="post">
           <div id="standard">
             <label for="nickname">Username</label>
             <input
-              id="nickname"
+              id="nickname" autocapitalize="none" spellcheck="false"
               autocomplete="username"
               placeholder="Your NRB username"
               maxlength="20"

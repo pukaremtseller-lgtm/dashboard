@@ -1,24 +1,60 @@
 // Local demo only. A server must enforce access for real accounts.
 const demoSession = {
+  key(name) {
+    return "nrb.account." + name.toLowerCase();
+  },
+  get username() {
+    return sessionStorage.getItem("nrb.username") || "";
+  },
+  read(name = this.username) {
+    return JSON.parse(localStorage.getItem(this.key(name)));
+  },
+  accounts() {
+    return Object.keys(localStorage)
+      .filter((key) => key.startsWith("nrb.account."))
+      .map((key) => JSON.parse(localStorage.getItem(key)));
+  },
   get registered() {
-    return !!localStorage.getItem("nrb.registration");
+    return this.accounts().length > 0;
   },
   get active() {
     return (
-      this.registered &&
-      sessionStorage.getItem("nrb.session") ===
-        localStorage.getItem("nrb.registration")
+      !!this.username &&
+      this.read()?.id === sessionStorage.getItem("nrb.session")
     );
   },
   get hasPassword() {
-    return !!localStorage.getItem("nrb.password");
+    return !!this.read()?.password;
   },
-  get tokenOnly() {
-    return (
-      this.registered &&
-      !this.hasPassword &&
-      !!localStorage.getItem("nrb.tokenHash")
-    );
+  update(fields) {
+    if (!this.active) throw new Error("Session expired");
+    const account = { ...this.read(), ...fields };
+    localStorage.setItem(this.key(account.username), JSON.stringify(account));
+    if (fields.id) this.start(account);
+  },
+  needsSetup(account) {
+    return !account.password && !account.tokenHash && !account.discord;
+  },
+  async register(username, password, confirm) {
+    if (!/^\w{1,20}$/.test(username)) return "Invalid username.";
+    const error = this.passwordError(password, confirm);
+    if (error) return error;
+    const record = await this.makePassword(password);
+    const existing = this.read(username);
+    if (existing && !this.needsSetup(existing))
+      return "Username already taken. Sign in or choose another.";
+    const account = {
+      id: crypto.randomUUID(),
+      username,
+      password: record,
+      profile: existing?.profile || {
+        Nickname: username,
+        theme: JSON.parse(localStorage.nova || "{}").theme,
+      },
+    };
+    localStorage.setItem(this.key(username), JSON.stringify(account));
+    this.start(account);
+    return "";
   },
   async derive(password, salt) {
     const key = await crypto.subtle.importKey(
@@ -40,34 +76,36 @@ const demoSession = {
     );
     return btoa(String.fromCharCode(...new Uint8Array(bits)));
   },
-  async verifyPassword(password) {
-    const record = localStorage.getItem("nrb.password");
-    if (!record) return false;
-    const { salt, hash } = JSON.parse(record);
+  passwordError(password, confirm) {
+    if (password.length < 8 || !password.trim())
+      return "Use at least 8 characters.";
+    return password === confirm ? "" : "Passwords do not match.";
+  },
+  async makePassword(password) {
+    const salt = Array.from(crypto.getRandomValues(new Uint8Array(16)));
+    return { salt, hash: await this.derive(password, salt) };
+  },
+  async verifyPassword(password, account) {
+    if (!account?.password) return false;
+    const { salt, hash } = account.password;
     return (
       (await this.derive(password, salt)) === hash &&
-      record === localStorage.getItem("nrb.password")
+      this.read(account.username)?.id === account.id
     );
   },
   async setPassword(password, confirm, previous = null) {
-    if (password.length < 8 || !password.trim())
-      return "Use at least 8 characters.";
-    if (password !== confirm) return "Passwords do not match.";
-    const registration = localStorage.getItem("nrb.registration");
-    if (this.tokenOnly && !this.active)
-      return "Sign in with your access token first.";
-    if (this.hasPassword) {
-      if (!this.active || !previous || !(await this.verifyPassword(previous)))
+    const error = this.passwordError(password, confirm);
+    if (error) return error;
+    const account = this.read();
+    if (account.password) {
+      if (!previous || !(await this.verifyPassword(previous, account)))
         return "Incorrect current password.";
       if (password === previous) return "Choose a different password.";
     }
-    const salt = Array.from(crypto.getRandomValues(new Uint8Array(16)));
-    const hash = await this.derive(password, salt);
-    if (registration !== localStorage.getItem("nrb.registration"))
+    const record = await this.makePassword(password);
+    if (!this.active || this.read().id !== account.id)
       return "Profile changed. Reload and try again.";
-    localStorage.setItem("nrb.password", JSON.stringify({ salt, hash }));
-    localStorage.setItem("nrb.registration", crypto.randomUUID());
-    this.start();
+    this.update({ password: record, id: crypto.randomUUID() });
     return "";
   },
   async digest(value) {
@@ -77,27 +115,67 @@ const demoSession = {
       x.toString(16).padStart(2, "0"),
     ).join("");
   },
-  start() {
-    sessionStorage.setItem(
-      "nrb.session",
-      localStorage.getItem("nrb.registration"),
-    );
+  clearDrafts() {
+    for (const key of [
+      "scripts",
+      "offline",
+      "endedSessions",
+      "query",
+      "tab",
+      "section",
+    ])
+      sessionStorage.removeItem("nrb." + key);
+  },
+  start(account) {
+    if (account.username !== this.username) this.clearDrafts();
+    sessionStorage.setItem("nrb.username", account.username);
+    sessionStorage.setItem("nrb.session", account.id);
   },
   end(scope) {
+    if (this.active && scope === 1) this.update({ id: crypto.randomUUID() });
+    if (this.active && scope === 2)
+      localStorage.removeItem(this.key(this.username));
+    this.clearDrafts();
     sessionStorage.removeItem("nrb.session");
-    if (scope === 1)
-      localStorage.setItem("nrb.registration", crypto.randomUUID());
-    if (scope === 2) {
-      localStorage.removeItem("nrb.registration");
-      localStorage.removeItem("nrb.password");
-      localStorage.removeItem("nrb.tokenHash");
-      localStorage.removeItem("nrb.discordDemo");
-    }
+    sessionStorage.removeItem("nrb.username");
   },
 };
+
+// Preserve the original single browser profile and its password hash.
+function migrateProfile() {
+  const id = localStorage.getItem("nrb.registration");
+  if (!id) return;
+  const profile = JSON.parse(localStorage.nova || "{}");
+  const username = /^\w{1,20}$/.test(profile.Nickname || "")
+    ? profile.Nickname
+    : "nullstrix";
+  const account = {
+    username,
+    id,
+    profile,
+    password: JSON.parse(localStorage.getItem("nrb.password")),
+    tokenHash: localStorage.getItem("nrb.tokenHash"),
+    discord: localStorage.getItem("nrb.discordDemo") === "linked",
+  };
+  if (!demoSession.read(username))
+    localStorage.setItem(demoSession.key(username), JSON.stringify(account));
+  if (sessionStorage.getItem("nrb.session") === id) demoSession.start(account);
+  localStorage.nova = JSON.stringify({
+    theme: profile.theme,
+    light: profile.light,
+  });
+  for (const key of ["registration", "password", "tokenHash", "discordDemo"])
+    localStorage.removeItem("nrb." + key);
+}
+migrateProfile();
 if (document.currentScript.hasAttribute("data-dashboard")) {
   const adminPage = document.currentScript.hasAttribute("data-admin");
+  const owner = demoSession.username;
   const requireSession = () => {
+    if (owner !== demoSession.username && demoSession.active) {
+      location.reload();
+      return false;
+    }
     if (demoSession.active) return true;
     location.replace(
       new URL(
@@ -113,7 +191,7 @@ if (document.currentScript.hasAttribute("data-dashboard")) {
     window.addEventListener("pageshow", requireSession);
     window.addEventListener("storage", requireSession);
     const app = document.createElement("script");
-    app.src = adminPage ? "admin/admin.js" : "app.js?v=admin-1";
+    app.src = adminPage ? "admin/admin.js?v=accounts-1" : "app.js?v=accounts-1";
     document.body.append(app);
   }
 }

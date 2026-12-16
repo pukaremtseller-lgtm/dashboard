@@ -6,7 +6,7 @@ const escapeText = (text) => {
   node.textContent = text;
   return node.innerHTML;
 };
-const profile = () => JSON.parse(localStorage.nova || "{}");
+const profile = () => demoSession.read().profile;
 const theme = matchMedia("(prefers-color-scheme: light)");
 const key = "nrb.adminDemo";
 const sections = ["Users", "Announcements", "Activity log"];
@@ -86,9 +86,11 @@ function applyTheme() {
   $("#theme").innerHTML = icon(light ? "Moon" : "Sun");
 }
 $("#theme").onclick = () => {
-  localStorage.nova = JSON.stringify({
-    ...profile(),
-    theme: document.body.classList.contains("light") ? "dark" : "light",
+  demoSession.update({
+    profile: {
+      ...profile(),
+      theme: document.body.classList.contains("light") ? "dark" : "light",
+    },
   });
   applyTheme();
 };
@@ -268,7 +270,8 @@ window.addEventListener("storage", (e) => {
     data = read();
     render();
   }
-  if (e.key === "nova") applyTheme();
+  if (demoSession.active && e.key === demoSession.key(demoSession.username))
+    applyTheme();
 });
 applyTheme();
 render();

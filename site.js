@@ -149,45 +149,21 @@ if (!form) {
     confirmation = $("#confirm-password"),
     access = $("#access-token"),
     alertBox = $("[role=alert]");
-  let register, byToken, setup;
+  let register, byToken;
   const tokenFormat = /^demo-[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
   function showForm() {
     if (location.hash === "#register-token")
       history.replaceState(null, "", "#register");
     register = location.hash === "#register";
-    byToken =
-      !register && (demoSession.tokenOnly || location.hash === "#token");
-    setup =
-      !byToken &&
-      !register &&
-      demoSession.registered &&
-      !demoSession.hasPassword;
-    const needsProfile = !register && !byToken && !demoSession.registered;
-    const duplicate = register && demoSession.registered;
+    byToken = !register && location.hash === "#token";
     document.title = (register ? "Register" : "Sign in") + " — NRB";
-    $("h1").textContent = setup
-      ? "Set a password"
-      : register
-        ? "Create a profile"
-        : "Welcome back";
-    $("#info").textContent = duplicate
-      ? "This browser already has a profile. Sign in to continue."
-      : needsProfile
-        ? "Sign in with your local NRB profile or register in this browser."
-        : byToken
-          ? "Use the NRB demo token for this browser’s local profile."
-          : setup
-            ? "Your local profile needs a password. Choose one just for this demo."
-            : register
-              ? "This profile is local to this browser. Use a unique password just for this demo."
-              : "Enter your username and password for this local NRB profile.";
-    $("form button span").textContent = duplicate
-      ? "Go to sign in"
-      : setup
-        ? "Set password"
-        : register
-          ? "Register"
-          : "Sign in";
+    $("h1").textContent = register ? "Create an account" : "Welcome back";
+    $("#info").textContent = register
+      ? "Accounts are saved in this browser only. Use a unique password for this demo."
+      : byToken
+        ? "Use the latest NRB demo token for your local account."
+        : "Enter your username and password for this browser’s local account.";
+    $("form button span").textContent = register ? "Register" : "Sign in";
     document.querySelectorAll(".switch a").forEach((a) => {
       if (a.hash === (register ? "#register" : "#login"))
         a.setAttribute("aria-current", "page");
@@ -195,24 +171,17 @@ if (!form) {
     });
     $("#discord-login").hidden = register;
     const method = $(".method");
-    method.hidden = register || demoSession.tokenOnly;
+    method.hidden = register;
     method.href = byToken ? "#login" : "#token";
     method.textContent = byToken
       ? "Use username and password"
       : "Sign in with Access Token";
-    $("#standard").hidden =
-      password.disabled =
-      nameInput.disabled =
-        byToken || duplicate;
+    $("#standard").hidden = password.disabled = nameInput.disabled = byToken;
     $("#confirm-fields").hidden = confirmation.disabled =
-      password.disabled || !(register || setup);
-    password.autocomplete =
-      register || setup ? "new-password" : "current-password";
-    $("#token-fields").hidden = access.disabled = !byToken || duplicate;
-    nameInput.value = setup
-      ? JSON.parse(localStorage.nova || "{}").Nickname || ""
-      : "";
-    nameInput.readOnly = setup;
+      password.disabled || !register;
+    password.autocomplete = register ? "new-password" : "current-password";
+    $("#token-fields").hidden = access.disabled = !byToken;
+    nameInput.value = "";
     access.value =
       password.value =
       confirmation.value =
@@ -240,10 +209,6 @@ if (!form) {
   form.onsubmit = async (e) => {
     e.preventDefault();
     if ($(".panel").inert) return;
-    if (register && demoSession.registered) {
-      location.hash = "login";
-      return;
-    }
     if (!register && !demoSession.registered) {
       alertBox.textContent =
         "No local profile found. Choose Register to create one.";
@@ -260,17 +225,19 @@ if (!form) {
             "Enter an NRB demo token in the format demo-xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx.";
           return;
         }
-        if (
-          (await demoSession.digest(value)) !==
-          localStorage.getItem("nrb.tokenHash")
-        ) {
+        const hash = await demoSession.digest(value);
+        const account = demoSession
+          .accounts()
+          .find((item) => item.tokenHash === hash);
+        if (!account) {
           alertBox.textContent =
             "Invalid demo token. Use your latest access token.";
           return;
         }
-      } else if (register || setup) {
-        const nickname = register ? nameInput.value : null;
-        const error = await demoSession.setPassword(
+        demoSession.start(account);
+      } else if (register) {
+        const error = await demoSession.register(
+          nameInput.value,
           password.value,
           confirmation.value,
         );
@@ -278,21 +245,19 @@ if (!form) {
           alertBox.textContent = error;
           return;
         }
-        if (nickname)
-          localStorage.nova = JSON.stringify({
-            ...JSON.parse(localStorage.nova || "{}"),
-            Nickname: nickname,
-          });
       } else {
-        const username = nameInput.value;
-        const valid = await demoSession.verifyPassword(password.value);
-        if (
-          !valid ||
-          username !== JSON.parse(localStorage.nova || "{}").Nickname
-        ) {
+        const account = demoSession.read(nameInput.value);
+        if (account && !account.password) {
+          alertBox.textContent = demoSession.needsSetup(account)
+            ? "Choose Register and enter this username to set your first password."
+            : "Use your access token or linked Discord demo, then set a password in Settings.";
+          return;
+        }
+        if (!(await demoSession.verifyPassword(password.value, account))) {
           alertBox.textContent = "Incorrect username or password.";
           return;
         }
+        demoSession.start(account);
       }
       await openDashboard();
     } catch {
@@ -304,20 +269,17 @@ if (!form) {
     }
   };
   $("#discord-login").onclick = async () => {
-    if (
-      !demoSession.registered ||
-      localStorage.getItem("nrb.discordDemo") !== "linked"
-    ) {
-      alertBox.textContent = demoSession.registered
-        ? "Sign in first and link the Discord demo in Settings → Profile."
-        : "Register a local profile first, then link the Discord demo in Settings.";
+    const account = demoSession.accounts().find((item) => item.discord);
+    if (!account) {
+      alertBox.textContent =
+        "Sign in first and link the Discord demo in Settings → Profile.";
       return;
     }
+    demoSession.start(account);
     await openDashboard();
   };
   async function openDashboard() {
     $(".panel").inert = true;
-    demoSession.start();
     form.reset();
     if (!reduce.matches) {
       const exit = $(".panel").animate(

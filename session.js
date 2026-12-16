@@ -20,15 +20,6 @@ const demoSession = {
       !!localStorage.getItem("nrb.tokenHash")
     );
   },
-  registerToken(hash) {
-    if (this.registered) return false;
-    const profile = JSON.parse(localStorage.nova || "{}");
-    profile.Nickname = "NRB_" + crypto.randomUUID().slice(0, 8);
-    localStorage.nova = JSON.stringify(profile);
-    localStorage.setItem("nrb.tokenHash", hash);
-    localStorage.setItem("nrb.registration", crypto.randomUUID());
-    return true;
-  },
   async derive(password, salt) {
     const key = await crypto.subtle.importKey(
       "raw",

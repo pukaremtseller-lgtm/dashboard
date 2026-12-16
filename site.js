@@ -151,31 +151,12 @@ if (!form) {
     alertBox = $("[role=alert]");
   let register, byToken, setup;
   const tokenFormat = /^demo-[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
-  function tokenChanged() {
-    $("#copy").disabled = !tokenFormat.test(access.value);
-    $("#copy").textContent = "Copy";
-    alertBox.textContent = "";
-  }
-  access.oninput = tokenChanged;
-  $("#generate").onclick = () => {
-    access.value = "demo-" + crypto.randomUUID();
-    tokenChanged();
-    access.select();
-  };
-  $("#copy").onclick = async () => {
-    try {
-      await navigator.clipboard.writeText(access.value);
-      $("#copy").textContent = "Copied";
-    } catch {
-      access.select();
-      alertBox.textContent = "Copy the selected token manually.";
-    }
-  };
   function showForm() {
-    register = ["#register", "#register-token"].includes(location.hash);
-    byToken = register
-      ? location.hash === "#register-token"
-      : demoSession.tokenOnly || location.hash === "#token";
+    if (location.hash === "#register-token")
+      history.replaceState(null, "", "#register");
+    register = location.hash === "#register";
+    byToken =
+      !register && (demoSession.tokenOnly || location.hash === "#token");
     setup =
       !byToken &&
       !register &&
@@ -194,9 +175,7 @@ if (!form) {
       : needsProfile
         ? "Sign in with your local NRB profile or register in this browser."
         : byToken
-          ? register
-            ? "Enter or generate a new NRB demo token. Save it before registering. Your username will be generated automatically."
-            : "Use the NRB demo token for this browser’s local profile."
+          ? "Use the NRB demo token for this browser’s local profile."
           : setup
             ? "Your local profile needs a password. Choose one just for this demo."
             : register
@@ -215,24 +194,11 @@ if (!form) {
       else a.removeAttribute("aria-current");
     });
     const method = $(".method");
-    method.hidden = duplicate || (!register && demoSession.tokenOnly);
-    method.href = register
-      ? byToken
-        ? "#register"
-        : "#register-token"
-      : byToken
-        ? "#login"
-        : "#token";
-    method.textContent = register
-      ? byToken
-        ? "Use username and password"
-        : "Register with Access Token"
-      : byToken
-        ? "Use username and password"
-        : "Sign in with Access Token";
-    $("#token-tools").hidden = !register || !byToken || duplicate;
-    access.type = register ? "text" : "password";
-    tokenChanged();
+    method.hidden = register || demoSession.tokenOnly;
+    method.href = byToken ? "#login" : "#token";
+    method.textContent = byToken
+      ? "Use username and password"
+      : "Sign in with Access Token";
     $("#standard").hidden =
       password.disabled =
       nameInput.disabled =
@@ -293,14 +259,10 @@ if (!form) {
             "Enter an NRB demo token in the format demo-xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx.";
           return;
         }
-        const creating = register;
-        const hash = await demoSession.digest(value);
-        if (creating) {
-          if (!demoSession.registerToken(hash)) {
-            alertBox.textContent = "A profile already exists. Sign in instead.";
-            return;
-          }
-        } else if (hash !== localStorage.getItem("nrb.tokenHash")) {
+        if (
+          (await demoSession.digest(value)) !==
+          localStorage.getItem("nrb.tokenHash")
+        ) {
           alertBox.textContent =
             "Invalid demo token. Use your latest access token.";
           return;

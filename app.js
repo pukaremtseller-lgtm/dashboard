@@ -969,9 +969,47 @@ function tokenPreview() {
   snippet.textContent = token;
   return secretCard("Demo access token", snippet);
 }
+function changePassword() {
+  const hasPassword = demoSession.hasPassword;
+  modal(`<h2>${hasPassword ? "Change password" : "Set password"}</h2>
+    <p>Use a unique password just for this local demo.</p>
+    <form>
+      ${hasPassword ? '<label>Current password<input type="password" id="current-password" autocomplete="current-password" required></label>' : ""}
+      <label>New password<input type="password" id="new-password" autocomplete="new-password" minlength="8" placeholder="At least 8 characters" required></label>
+      <label>Confirm password<input type="password" id="confirm-password" autocomplete="new-password" minlength="8" required></label>
+      <p role="alert"></p>
+      <div class="right"><button type="button" onclick="dialog.close()">Cancel</button><button class="confirm">Save</button></div>
+    </form>`);
+  const form = dialog.querySelector("form");
+  const error = form.querySelector("[role=alert]");
+  dialog.addEventListener("close", () => form.reset(), { once: true });
+  form.onsubmit = async (e) => {
+    e.preventDefault();
+    form.inert = true;
+    error.textContent = "";
+    try {
+      const problem = await demoSession.setPassword(
+        $("#new-password").value,
+        $("#confirm-password").value,
+        $("#current-password")?.value,
+      );
+      if (problem) {
+        error.textContent = problem;
+        return;
+      }
+      dialog.close();
+      render();
+      toast("Password saved");
+    } catch {
+      error.textContent = "Could not save your password. Please try again.";
+    } finally {
+      form.inert = false;
+    }
+  };
+}
 function settings() {
   return `<article><h3>Profile</h3><div class="row"><input aria-label="Nickname" id="nick" maxlength="20" onkeydown="if(event.key==='Enter')finishEdit(true)"></div>${["Discord", "Telegram"].map((s) => `<div class="between item">${s}<button onclick="profile.${s}=!profile.${s};save()">${profile[s] ? "Unlink" : "Link"}</button></div>`).join("")}${toggle("Streamer mode", "profile.stream", profile.stream)}${toggle("Hide in leaderboard", "profile.hide", profile.hide)}</article>
-<article><h3>Access</h3><div class="between item">Access token<button onclick="regenerate('token')">${localStorage.getItem("nrb.tokenHash") ? "Regenerate" : "Create"}</button></div><div class="between item">AutoJoiner script<button onclick="regenerate('script')">Regenerate</button></div></article>${token ? tokenPreview() : ""}<article class="actions">${["Log out", "Log out of all devices", "Delete account"].map((s, i) => `<button onclick="endSession(${i})">${s}</button>`).join("")}</article>`;
+<article><h3>Access</h3><div class="between item">Password<button onclick="changePassword()">${demoSession.hasPassword ? "Change password" : "Set password"}</button></div><div class="between item">Access token<button onclick="regenerate('token')">${localStorage.getItem("nrb.tokenHash") ? "Regenerate" : "Create"}</button></div><div class="between item">AutoJoiner script<button onclick="regenerate('script')">Regenerate</button></div></article>${token ? tokenPreview() : ""}<article class="actions">${["Log out", "Log out of all devices", "Delete account"].map((s, i) => `<button onclick="endSession(${i})">${s}</button>`).join("")}</article>`;
 }
 function endSession(i) {
   confirmAction(

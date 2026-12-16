@@ -5,9 +5,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Sign in — NRB</title>
     <link rel="icon" href="../assets/nrb.svg" />
-    <link rel="stylesheet" href="../site.css?v=access-1" />
-    <script defer src="../session.js?v=access-1"></script>
-    <script defer src="../site.js?v=access-1"></script>
+    <link rel="stylesheet" href="../site.css?v=password-1" />
+    <script defer src="../session.js?v=password-1"></script>
+    <script defer src="../site.js?v=password-1"></script>
   </head>
   <body class="auth">
     <header>
@@ -32,22 +32,34 @@
             <label for="nickname">Username</label>
             <input
               id="nickname"
-              autocomplete="off"
+              autocomplete="username"
               placeholder="Your demo name"
               maxlength="20"
               pattern="[A-Za-z0-9_]{1,20}"
               title="Use letters, numbers or underscores"
               required
             />
-            <label for="pin">Demo code <b></b></label>
+            <label for="password">Password</label>
             <input
-              id="pin"
-              inputmode="numeric"
-              placeholder="Enter the code above"
-              maxlength="4"
-              pattern="[0-9]{4}"
+              id="password"
+              type="password"
+              autocomplete="current-password"
+              placeholder="At least 8 characters"
+              minlength="8"
               required
             />
+            <div id="confirm-fields" hidden>
+              <label for="confirm-password">Confirm password</label>
+              <input
+                id="confirm-password"
+                type="password"
+                autocomplete="new-password"
+                placeholder="Repeat password"
+                minlength="8"
+                required
+                disabled
+              />
+            </div>
           </div>
           <div id="token-fields" hidden>
             <label for="access-token">Access Token</label>

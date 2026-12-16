@@ -145,28 +145,47 @@ if (!form) {
   preview(30);
 } else {
   const nameInput = $("#nickname"),
-    pin = $("#pin"),
+    password = $("#password"),
+    confirmation = $("#confirm-password"),
     access = $("#access-token"),
     alertBox = $("[role=alert]");
-  let register, byToken, code;
+  let register, byToken, setup;
   function showForm() {
     register = location.hash === "#register";
     byToken = location.hash === "#token";
-    document.title = (register ? "Register" : "Sign in") + " — NRB";
-    $("h1").textContent = register ? "Create a profile" : "Welcome back";
-    $("#info").textContent = register
-      ? "Create a local demo profile in this browser using the code below."
-      : byToken
-        ? "Use only the NRB demo token created in Settings on this browser."
-        : demoSession.registered
-          ? "Enter the demo code shown below to open your local profile."
-          : "Register a demo profile in this browser before signing in.";
+    setup =
+      !byToken &&
+      !register &&
+      demoSession.registered &&
+      !demoSession.hasPassword;
     const needsProfile = !register && !byToken && !demoSession.registered;
-    $("form button span").textContent = needsProfile
-      ? "Go to registration"
+    const duplicate = register && demoSession.registered;
+    document.title = (register ? "Register" : "Sign in") + " — NRB";
+    $("h1").textContent = setup
+      ? "Set a password"
       : register
-        ? "Register"
-        : "Sign in";
+        ? "Create a profile"
+        : "Welcome back";
+    $("#info").textContent = duplicate
+      ? "This browser already has a profile. Sign in to continue."
+      : needsProfile
+        ? "Register a local profile in this browser before signing in."
+        : byToken
+          ? "Use only the NRB demo token created in Settings on this browser."
+          : setup
+            ? "Your local profile needs a password. Choose one just for this demo."
+            : register
+              ? "This profile is local to this browser. Use a unique password just for this demo."
+              : "Enter your local NRB password to continue.";
+    $("form button span").textContent = duplicate
+      ? "Go to sign in"
+      : needsProfile
+        ? "Go to registration"
+        : setup
+          ? "Set password"
+          : register
+            ? "Register"
+            : "Sign in";
     document.querySelectorAll(".switch a").forEach((a) => {
       if (a.hash === (register ? "#register" : "#login"))
         a.setAttribute("aria-current", "page");
@@ -175,21 +194,27 @@ if (!form) {
     $(".method").hidden = register;
     $(".method").href = byToken ? "#login" : "#token";
     $(".method").textContent = byToken
-      ? "Use demo code instead"
+      ? "Use password instead"
       : "Sign in with Access Token";
     $("#standard").hidden =
-      pin.disabled =
+      password.disabled =
       nameInput.disabled =
-        byToken || needsProfile;
+        byToken || needsProfile || duplicate;
+    $("#confirm-fields").hidden = confirmation.disabled =
+      password.disabled || !(register || setup);
+    password.autocomplete =
+      register || setup ? "new-password" : "current-password";
     $("#token-fields").hidden = access.disabled = !byToken;
     nameInput.value =
       register || !demoSession.registered
         ? ""
         : JSON.parse(localStorage.nova || "{}").Nickname || "";
     nameInput.readOnly = !register;
-    code = String(Math.floor(1000 + Math.random() * 9000));
-    $("label b").textContent = code;
-    access.value = pin.value = alertBox.textContent = "";
+    access.value =
+      password.value =
+      confirmation.value =
+      alertBox.textContent =
+        "";
   }
   window.addEventListener("hashchange", () => {
     showForm();
@@ -205,46 +230,64 @@ if (!form) {
       );
     });
   });
-  window.addEventListener("pageshow", showForm);
+  window.addEventListener("pageshow", (event) => {
+    if (event.persisted) showForm();
+  });
   showForm();
   form.onsubmit = async (e) => {
     e.preventDefault();
+    if ($(".panel").inert) return;
+    if (register && demoSession.registered) {
+      location.hash = "login";
+      return;
+    }
     if (!register && !demoSession.registered) {
       location.hash = "register";
       return;
     }
-    if (byToken) {
-      const value = access.value.trim();
-      if (
-        !/^demo-[a-f0-9-]{36}$/.test(value) ||
-        (await demoSession.digest(value)) !==
-          localStorage.getItem("nrb.tokenHash")
-      ) {
-        alertBox.textContent =
-          "Invalid demo token. Use the latest token from Settings.";
-        access.select();
+    const panel = $(".panel");
+    panel.inert = true;
+    alertBox.textContent = "";
+    try {
+      if (byToken) {
+        const value = access.value.trim();
+        if (
+          !/^demo-[a-f0-9-]{36}$/.test(value) ||
+          (await demoSession.digest(value)) !==
+            localStorage.getItem("nrb.tokenHash")
+        ) {
+          alertBox.textContent =
+            "Invalid demo token. Use the latest token from Settings.";
+          return;
+        }
+      } else if (register || setup) {
+        const nickname = register ? nameInput.value : null;
+        const error = await demoSession.setPassword(
+          password.value,
+          confirmation.value,
+        );
+        if (error) {
+          alertBox.textContent = error;
+          return;
+        }
+        if (nickname)
+          localStorage.nova = JSON.stringify({
+            ...JSON.parse(localStorage.nova || "{}"),
+            Nickname: nickname,
+          });
+      } else if (!(await demoSession.verifyPassword(password.value))) {
+        alertBox.textContent = "Incorrect password.";
         return;
       }
-      access.value = "";
-    } else if (pin.value !== code) {
-      alertBox.textContent = "The demo code doesn’t match. Try again.";
-      pin.select();
+      demoSession.start();
+      form.reset();
+    } catch {
+      alertBox.textContent =
+        "Unable to open the local profile. Check browser storage and try again.";
       return;
+    } finally {
+      panel.inert = false;
     }
-    if (register) {
-      if (demoSession.registered) {
-        alertBox.textContent =
-          "A profile already exists in this browser. Choose Sign in.";
-        return;
-      }
-      const current = JSON.parse(localStorage.nova || "{}");
-      localStorage.nova = JSON.stringify({
-        ...current,
-        Nickname: nameInput.value,
-      });
-      localStorage.setItem("nrb.registration", crypto.randomUUID());
-    }
-    demoSession.start();
     if (!reduce.matches) {
       const exit = $(".panel").animate(
         [

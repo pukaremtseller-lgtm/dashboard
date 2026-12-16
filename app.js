@@ -1152,6 +1152,7 @@ accountPanel.innerHTML = `
     ${themeModes.map(([mode, symbol, label]) => `<button data-theme="${mode}">${icon(symbol)}${label}</button>`).join("")}
   </div>
   ${button("UserRoundPen", "profileAction('edit')", "Edit Profile")}
+  <button onclick="profileAction('password')">${icon("KeyRound")}<span id="password-action"></span></button>
   <label>${icon("Radio")}Streamer Mode<input type="checkbox" data-pref="stream"></label>
   <label title="Hide in leaderboard">${icon("Trophy")}Hide rank<input type="checkbox" data-pref="hide"></label>
   ${button("Settings", "profileAction('settings')", "Settings")}
@@ -1169,6 +1170,9 @@ accountPanel.onchange = ({ target }) => {
   save();
 };
 function syncAccountPanel() {
+  $("#password-action").textContent = demoSession.hasPassword
+    ? "Change password"
+    : "Set password";
   accountPanel.querySelector(".account-id b").textContent = profile.stream
     ? "Streamer"
     : profile.Nickname;
@@ -1184,6 +1188,7 @@ function syncAccountPanel() {
 function profileAction(action) {
   accountPanel.hidePopover();
   const open = () => {
+    if (action === "password") return changePassword();
     if (action === "logout") return endSession(0);
     go(5);
     if (action === "edit") {

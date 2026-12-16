@@ -118,7 +118,7 @@ if (document.currentScript.hasAttribute("data-dashboard")) {
     window.addEventListener("pageshow", requireSession);
     window.addEventListener("storage", requireSession);
     const app = document.createElement("script");
-    app.src = "app.js?v=password-1";
+    app.src = "app.js?v=login-3";
     document.body.append(app);
   }
 }

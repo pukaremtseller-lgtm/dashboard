@@ -192,7 +192,7 @@ if (!form) {
     $("#info").textContent = duplicate
       ? "This browser already has a profile. Sign in to continue."
       : needsProfile
-        ? "Register a local profile in this browser before signing in."
+        ? "Sign in with your local NRB profile or register in this browser."
         : byToken
           ? register
             ? "Enter or generate a new NRB demo token. Save it before registering. Your username will be generated automatically."
@@ -201,16 +201,14 @@ if (!form) {
             ? "Your local profile needs a password. Choose one just for this demo."
             : register
               ? "This profile is local to this browser. Use a unique password just for this demo."
-              : "Enter your local NRB password to continue.";
+              : "Enter your username and password for this local NRB profile.";
     $("form button span").textContent = duplicate
       ? "Go to sign in"
-      : needsProfile
-        ? "Go to registration"
-        : setup
-          ? "Set password"
-          : register
-            ? "Register"
-            : "Sign in";
+      : setup
+        ? "Set password"
+        : register
+          ? "Register"
+          : "Sign in";
     document.querySelectorAll(".switch a").forEach((a) => {
       if (a.hash === (register ? "#register" : "#login"))
         a.setAttribute("aria-current", "page");
@@ -230,7 +228,7 @@ if (!form) {
         ? "Use username and password"
         : "Register with Access Token"
       : byToken
-        ? "Use password instead"
+        ? "Use username and password"
         : "Sign in with Access Token";
     $("#token-tools").hidden = !register || !byToken || duplicate;
     access.type = register ? "text" : "password";
@@ -238,17 +236,16 @@ if (!form) {
     $("#standard").hidden =
       password.disabled =
       nameInput.disabled =
-        byToken || needsProfile || duplicate;
+        byToken || duplicate;
     $("#confirm-fields").hidden = confirmation.disabled =
       password.disabled || !(register || setup);
     password.autocomplete =
       register || setup ? "new-password" : "current-password";
     $("#token-fields").hidden = access.disabled = !byToken || duplicate;
-    nameInput.value =
-      register || !demoSession.registered
-        ? ""
-        : JSON.parse(localStorage.nova || "{}").Nickname || "";
-    nameInput.readOnly = !register;
+    nameInput.value = setup
+      ? JSON.parse(localStorage.nova || "{}").Nickname || ""
+      : "";
+    nameInput.readOnly = setup;
     access.value =
       password.value =
       confirmation.value =
@@ -281,7 +278,8 @@ if (!form) {
       return;
     }
     if (!register && !demoSession.registered) {
-      location.hash = "register";
+      alertBox.textContent =
+        "No local profile found. Choose Register to create one.";
       return;
     }
     const panel = $(".panel");
@@ -322,9 +320,16 @@ if (!form) {
             ...JSON.parse(localStorage.nova || "{}"),
             Nickname: nickname,
           });
-      } else if (!(await demoSession.verifyPassword(password.value))) {
-        alertBox.textContent = "Incorrect password.";
-        return;
+      } else {
+        const username = nameInput.value;
+        const valid = await demoSession.verifyPassword(password.value);
+        if (
+          !valid ||
+          username !== JSON.parse(localStorage.nova || "{}").Nickname
+        ) {
+          alertBox.textContent = "Incorrect username or password.";
+          return;
+        }
       }
       demoSession.start();
       form.reset();

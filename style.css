@@ -752,6 +752,7 @@ td:last-child {
   overflow-wrap: anywhere;
 }
 .item:last-child {
+  padding-bottom: 0;
   border: none;
 }
 .actions,
@@ -789,6 +790,9 @@ input:not([type="checkbox"]) {
   min-width: 0;
   margin: 13px 0;
   background: var(--bg);
+}
+article > :is(label, .row, .item):last-child > input {
+  margin-bottom: 0;
 }
 input[type="checkbox"] {
   appearance: none;

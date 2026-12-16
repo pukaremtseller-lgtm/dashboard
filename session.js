@@ -169,7 +169,6 @@ function migrateProfile() {
 }
 migrateProfile();
 if (document.currentScript.hasAttribute("data-dashboard")) {
-  const adminPage = document.currentScript.hasAttribute("data-admin");
   const owner = demoSession.username;
   const requireSession = () => {
     if (owner !== demoSession.username && demoSession.active) {
@@ -178,12 +177,7 @@ if (document.currentScript.hasAttribute("data-dashboard")) {
     }
     if (demoSession.active) return true;
     location.replace(
-      new URL(
-        "auth/" +
-          (adminPage ? "?next=admin" : "") +
-          (demoSession.registered ? "" : "#register"),
-        document.baseURI,
-      ),
+      new URL(demoSession.registered ? "auth/" : "auth/#register", document.baseURI),
     );
     return false;
   };
@@ -191,7 +185,7 @@ if (document.currentScript.hasAttribute("data-dashboard")) {
     window.addEventListener("pageshow", requireSession);
     window.addEventListener("storage", requireSession);
     const app = document.createElement("script");
-    app.src = adminPage ? "admin/admin.js?v=accounts-1" : "app.js?v=accounts-1";
+    app.src = "app.js?v=accounts-2";
     document.body.append(app);
   }
 }

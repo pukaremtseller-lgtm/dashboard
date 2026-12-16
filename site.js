@@ -329,6 +329,10 @@ if (!form) {
       );
       await exit.finished.catch(() => {});
     }
-    location.replace("../home/");
+    location.replace(
+      new URLSearchParams(location.search).get("next") === "admin"
+        ? "../admin/"
+        : "../home/",
+    );
   }
 }

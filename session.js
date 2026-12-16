@@ -96,11 +96,14 @@ const demoSession = {
   },
 };
 if (document.currentScript.hasAttribute("data-dashboard")) {
+  const adminPage = document.currentScript.hasAttribute("data-admin");
   const requireSession = () => {
     if (demoSession.active) return true;
     location.replace(
       new URL(
-        "auth/" + (demoSession.registered ? "" : "#register"),
+        "auth/" +
+          (adminPage ? "?next=admin" : "") +
+          (demoSession.registered ? "" : "#register"),
         document.baseURI,
       ),
     );
@@ -110,7 +113,7 @@ if (document.currentScript.hasAttribute("data-dashboard")) {
     window.addEventListener("pageshow", requireSession);
     window.addEventListener("storage", requireSession);
     const app = document.createElement("script");
-    app.src = "app.js?v=discord-1";
+    app.src = adminPage ? "admin/admin.js" : "app.js?v=admin-1";
     document.body.append(app);
   }
 }

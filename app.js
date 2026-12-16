@@ -44,7 +44,7 @@ let page = currentPage(),
   scriptId = demoScriptId(),
   sort = 0,
   query = sessionStorage.getItem("nrb.query") || "",
-  latestUpdate = "interactive-charts";
+  latestUpdate = latestAnnouncement();
 let profile = JSON.parse(localStorage.nova || '{"Nickname":"nullstrix"}');
 if (!/^\w{1,20}$/.test(profile.Nickname)) profile.Nickname = "nullstrix";
 function save() {
@@ -1053,10 +1053,34 @@ function endSession(i) {
     },
   );
 }
+function adminPosts() {
+  return JSON.parse(localStorage.getItem("nrb.adminDemo") || "{}").posts || [];
+}
+function latestAnnouncement() {
+  return adminPosts()[0]?.id || "interactive-charts";
+}
+window.addEventListener("storage", (event) => {
+  if (event.key !== "nrb.adminDemo") return;
+  latestUpdate = latestAnnouncement();
+  $(".bell")?.classList.toggle(
+    "unread",
+    localStorage.getItem("nova.lastUpdate") !== latestUpdate,
+  );
+});
 function notify() {
   modal(`<h2>Announcements</h2><div class="source">NRB team · Demo</div>
  <section class="update"><span class="tile">${icon("TrendingUp")}</span><div><h4>New interactive charts</h4><p>Choose a time range for each chart. Tap a point to see its date and value.</p></div></section>
  <section class="update"><span class="tile">${icon("Moon")}</span><div><h4>New light theme</h4><p>Switch between the graphite and light palettes using the sun or moon in the header.</p></div></section>`);
+  const source = dialog.querySelector(".source");
+  for (const post of adminPosts().reverse()) {
+    const item = document.createElement("section");
+    item.className = "update";
+    item.innerHTML = `<span class="tile">${icon("Bell")}</span><div><h4></h4><p></p></div>`;
+    item.style.overflowWrap = "anywhere";
+    item.querySelector("h4").textContent = post.title;
+    item.querySelector("p").textContent = post.body;
+    source.after(item);
+  }
   dialog.classList.add("updates");
   localStorage.setItem("nova.lastUpdate", latestUpdate);
   $(".bell").classList.remove("unread");
@@ -1174,6 +1198,7 @@ accountPanel.innerHTML = `
   <label>${icon("Radio")}Streamer Mode<input type="checkbox" data-pref="stream"></label>
   <label title="Hide in leaderboard">${icon("Trophy")}Hide rank<input type="checkbox" data-pref="hide"></label>
   ${button("Settings", "profileAction('settings')", "Settings")}
+  ${button("PanelLeft", "profileAction('admin')", "Admin demo")}
   <hr>
   ${button("LogOut", "profileAction('logout')", "Log Out", "account-logout")}`;
 $("header").after(accountPanel);
@@ -1207,6 +1232,7 @@ function profileAction(action) {
   accountPanel.hidePopover();
   const open = () => {
     if (action === "password") return changePassword();
+    if (action === "admin") return location.assign(new URL("admin/", root));
     if (action === "logout") return endSession(0);
     go(5);
     if (action === "edit") {
@@ -1214,7 +1240,7 @@ function profileAction(action) {
       $("#nick").select();
     }
   };
-  if (page === 5 && action !== "logout") open();
+  if (page === 5 && action !== "logout" && action !== "admin") open();
   else guardChanges(open);
 }
 

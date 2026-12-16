@@ -13,6 +13,22 @@ const demoSession = {
   get hasPassword() {
     return !!localStorage.getItem("nrb.password");
   },
+  get tokenOnly() {
+    return (
+      this.registered &&
+      !this.hasPassword &&
+      !!localStorage.getItem("nrb.tokenHash")
+    );
+  },
+  registerToken(hash) {
+    if (this.registered) return false;
+    const profile = JSON.parse(localStorage.nova || "{}");
+    profile.Nickname = "NRB_" + crypto.randomUUID().slice(0, 8);
+    localStorage.nova = JSON.stringify(profile);
+    localStorage.setItem("nrb.tokenHash", hash);
+    localStorage.setItem("nrb.registration", crypto.randomUUID());
+    return true;
+  },
   async derive(password, salt) {
     const key = await crypto.subtle.importKey(
       "raw",
@@ -47,6 +63,8 @@ const demoSession = {
       return "Use at least 8 characters.";
     if (password !== confirm) return "Passwords do not match.";
     const registration = localStorage.getItem("nrb.registration");
+    if (this.tokenOnly && !this.active)
+      return "Sign in with your access token first.";
     if (this.hasPassword) {
       if (!this.active || !previous || !(await this.verifyPassword(previous)))
         return "Incorrect current password.";

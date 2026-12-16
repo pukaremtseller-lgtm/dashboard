@@ -150,9 +150,32 @@ if (!form) {
     access = $("#access-token"),
     alertBox = $("[role=alert]");
   let register, byToken, setup;
+  const tokenFormat = /^demo-[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
+  function tokenChanged() {
+    $("#copy").disabled = !tokenFormat.test(access.value);
+    $("#copy").textContent = "Copy";
+    alertBox.textContent = "";
+  }
+  access.oninput = tokenChanged;
+  $("#generate").onclick = () => {
+    access.value = "demo-" + crypto.randomUUID();
+    tokenChanged();
+    access.select();
+  };
+  $("#copy").onclick = async () => {
+    try {
+      await navigator.clipboard.writeText(access.value);
+      $("#copy").textContent = "Copied";
+    } catch {
+      access.select();
+      alertBox.textContent = "Copy the selected token manually.";
+    }
+  };
   function showForm() {
-    register = location.hash === "#register";
-    byToken = location.hash === "#token";
+    register = ["#register", "#register-token"].includes(location.hash);
+    byToken = register
+      ? location.hash === "#register-token"
+      : demoSession.tokenOnly || location.hash === "#token";
     setup =
       !byToken &&
       !register &&
@@ -171,7 +194,9 @@ if (!form) {
       : needsProfile
         ? "Register a local profile in this browser before signing in."
         : byToken
-          ? "Use only the NRB demo token created in Settings on this browser."
+          ? register
+            ? "Enter or generate a new NRB demo token. Save it before registering. Your username will be generated automatically."
+            : "Use the NRB demo token for this browser’s local profile."
           : setup
             ? "Your local profile needs a password. Choose one just for this demo."
             : register
@@ -191,11 +216,25 @@ if (!form) {
         a.setAttribute("aria-current", "page");
       else a.removeAttribute("aria-current");
     });
-    $(".method").hidden = register;
-    $(".method").href = byToken ? "#login" : "#token";
-    $(".method").textContent = byToken
-      ? "Use password instead"
-      : "Sign in with Access Token";
+    const method = $(".method");
+    method.hidden = duplicate || (!register && demoSession.tokenOnly);
+    method.href = register
+      ? byToken
+        ? "#register"
+        : "#register-token"
+      : byToken
+        ? "#login"
+        : "#token";
+    method.textContent = register
+      ? byToken
+        ? "Use username and password"
+        : "Register with Access Token"
+      : byToken
+        ? "Use password instead"
+        : "Sign in with Access Token";
+    $("#token-tools").hidden = !register || !byToken || duplicate;
+    access.type = register ? "text" : "password";
+    tokenChanged();
     $("#standard").hidden =
       password.disabled =
       nameInput.disabled =
@@ -204,7 +243,7 @@ if (!form) {
       password.disabled || !(register || setup);
     password.autocomplete =
       register || setup ? "new-password" : "current-password";
-    $("#token-fields").hidden = access.disabled = !byToken;
+    $("#token-fields").hidden = access.disabled = !byToken || duplicate;
     nameInput.value =
       register || !demoSession.registered
         ? ""
@@ -251,13 +290,21 @@ if (!form) {
     try {
       if (byToken) {
         const value = access.value.trim();
-        if (
-          !/^demo-[a-f0-9-]{36}$/.test(value) ||
-          (await demoSession.digest(value)) !==
-            localStorage.getItem("nrb.tokenHash")
-        ) {
+        if (!tokenFormat.test(value)) {
           alertBox.textContent =
-            "Invalid demo token. Use the latest token from Settings.";
+            "Enter an NRB demo token in the format demo-xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx.";
+          return;
+        }
+        const creating = register;
+        const hash = await demoSession.digest(value);
+        if (creating) {
+          if (!demoSession.registerToken(hash)) {
+            alertBox.textContent = "A profile already exists. Sign in instead.";
+            return;
+          }
+        } else if (hash !== localStorage.getItem("nrb.tokenHash")) {
+          alertBox.textContent =
+            "Invalid demo token. Use your latest access token.";
           return;
         }
       } else if (register || setup) {

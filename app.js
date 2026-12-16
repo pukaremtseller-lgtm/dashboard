@@ -1007,8 +1007,26 @@ function changePassword() {
     }
   };
 }
+function toggleDiscordDemo() {
+  const key = "nrb.discordDemo";
+  if (localStorage.getItem(key)) {
+    localStorage.removeItem(key);
+    render();
+    toast("Discord demo unlinked");
+    return;
+  }
+  confirmAction(
+    "Link Discord demo",
+    "Anyone using this browser will be able to open your demo profile without a password. No Discord account will be connected.",
+    () => {
+      localStorage.setItem(key, "linked");
+      render();
+      toast("Discord demo linked");
+    },
+  );
+}
 function settings() {
-  return `<article><h3>Profile</h3><div class="row"><input aria-label="Nickname" id="nick" maxlength="20" onkeydown="if(event.key==='Enter')finishEdit(true)"></div>${["Discord", "Telegram"].map((s) => `<div class="between item">${s}<button onclick="profile.${s}=!profile.${s};save()">${profile[s] ? "Unlink" : "Link"}</button></div>`).join("")}${toggle("Streamer mode", "profile.stream", profile.stream)}${toggle("Hide in leaderboard", "profile.hide", profile.hide)}</article>
+  return `<article><h3>Profile</h3><div class="row"><input aria-label="Nickname" id="nick" maxlength="20" onkeydown="if(event.key==='Enter')finishEdit(true)"></div><div class="between item"><span class="row"><img src="assets/discord.svg" width="20" height="20" alt="">Discord <small>Demo</small></span><button onclick="toggleDiscordDemo()">${localStorage.getItem("nrb.discordDemo") ? "Unlink" : "Link"}</button></div>${toggle("Streamer mode", "profile.stream", profile.stream)}${toggle("Hide in leaderboard", "profile.hide", profile.hide)}</article>
 <article><h3>Access</h3><div class="between item">Password<button onclick="changePassword()">${demoSession.hasPassword ? "Change password" : "Set password"}</button></div><div class="between item">Access token<button onclick="regenerate('token')">${localStorage.getItem("nrb.tokenHash") ? "Regenerate" : "Create"}</button></div><div class="between item">AutoJoiner script<button onclick="regenerate('script')">Regenerate</button></div></article>${token ? tokenPreview() : ""}<article class="actions">${["Log out", "Log out of all devices", "Delete account"].map((s, i) => `<button onclick="endSession(${i})">${s}</button>`).join("")}</article>`;
 }
 function endSession(i) {

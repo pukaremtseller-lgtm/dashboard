@@ -91,6 +91,7 @@ const demoSession = {
       localStorage.removeItem("nrb.registration");
       localStorage.removeItem("nrb.password");
       localStorage.removeItem("nrb.tokenHash");
+      localStorage.removeItem("nrb.discordDemo");
     }
   },
 };
@@ -109,7 +110,7 @@ if (document.currentScript.hasAttribute("data-dashboard")) {
     window.addEventListener("pageshow", requireSession);
     window.addEventListener("storage", requireSession);
     const app = document.createElement("script");
-    app.src = "app.js?v=login-3";
+    app.src = "app.js?v=discord-1";
     document.body.append(app);
   }
 }

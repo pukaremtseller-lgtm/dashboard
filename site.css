@@ -582,3 +582,24 @@ em {
     box-shadow: 0 0 18px rgba(var(--purple), 0.2);
   }
 }
+
+#discord-login[hidden] {
+  display: none;
+}
+#discord-login {
+  width: 100%;
+  margin-top: 12px;
+  background: #505adc;
+  color: #fff;
+  padding-inline: 10px;
+  gap: 8px;
+}
+#discord-login img {
+  filter: brightness(0) invert(1);
+}
+#discord-login span {
+  font-size: 10px;
+  padding: 3px 6px;
+  background: #ffffff25;
+  border-radius: 6px;
+}

@@ -193,6 +193,7 @@ if (!form) {
         a.setAttribute("aria-current", "page");
       else a.removeAttribute("aria-current");
     });
+    $("#discord-login").hidden = register;
     const method = $(".method");
     method.hidden = register || demoSession.tokenOnly;
     method.href = byToken ? "#login" : "#token";
@@ -293,8 +294,7 @@ if (!form) {
           return;
         }
       }
-      demoSession.start();
-      form.reset();
+      await openDashboard();
     } catch {
       alertBox.textContent =
         "Unable to open the local profile. Check browser storage and try again.";
@@ -302,6 +302,23 @@ if (!form) {
     } finally {
       panel.inert = false;
     }
+  };
+  $("#discord-login").onclick = async () => {
+    if (
+      !demoSession.registered ||
+      localStorage.getItem("nrb.discordDemo") !== "linked"
+    ) {
+      alertBox.textContent = demoSession.registered
+        ? "Sign in first and link the Discord demo in Settings → Profile."
+        : "Register a local profile first, then link the Discord demo in Settings.";
+      return;
+    }
+    await openDashboard();
+  };
+  async function openDashboard() {
+    $(".panel").inert = true;
+    demoSession.start();
+    form.reset();
     if (!reduce.matches) {
       const exit = $(".panel").animate(
         [
@@ -313,5 +330,5 @@ if (!form) {
       await exit.finished.catch(() => {});
     }
     location.replace("../home/");
-  };
+  }
 }
